@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ShieldCheck, Lock, Mail, ArrowLeft, AlertCircle } from 'lucide-react';
 import { brand } from '@/config/brand';
@@ -6,10 +6,24 @@ import { useAdminAuth } from '@/admin/lib/useAdminAuth';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 
+function mapAuthError(err?: string | null): string {
+  if (!err) return 'Authentication failed. Please check credentials.';
+  const lower = err.toLowerCase();
+  if (
+    lower.includes('email_provider_disabled') ||
+    lower.includes('email provider is disabled') ||
+    lower.includes('email logins are disabled') ||
+    lower.includes('email signups are disabled')
+  ) {
+    return 'Email sign-in is turned off in Supabase settings';
+  }
+  return err;
+}
+
 export const AdminLogin: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login } = useAdminAuth();
+  const { login, logout, user, isAdmin, isLoading: authLoading } = useAdminAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,6 +31,22 @@ export const AdminLogin: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
 
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/admin';
+
+  // If a user is already signed in when visiting /admin/login:
+  // - If admin, redirect to admin destination
+  // - If non-admin, sign out immediately and show "This account is not an admin"
+  useEffect(() => {
+    if (authLoading || isLoading) return;
+
+    if (user) {
+      if (isAdmin) {
+        navigate(from, { replace: true });
+      } else {
+        logout();
+        setError('This account is not an admin');
+      }
+    }
+  }, [user, isAdmin, authLoading, isLoading, navigate, from, logout]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,7 +63,7 @@ export const AdminLogin: React.FC = () => {
     if (result.success) {
       navigate(from, { replace: true });
     } else {
-      setError(result.error || 'Authentication failed. Please check credentials.');
+      setError(mapAuthError(result.error));
       setIsLoading(false);
     }
   };
@@ -97,8 +127,7 @@ export const AdminLogin: React.FC = () => {
           </form>
 
           <p className="mt-6 text-center text-[11px] leading-relaxed text-cocoa/60">
-            Admin access is governed strictly by the database `admins` table. Public sign-ups are
-            disabled.
+            Admin access is governed strictly by the database `admins` table.
           </p>
         </div>
       </div>

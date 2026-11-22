@@ -184,6 +184,12 @@ Phase 5 complete (Ready for Phase 6)
 - **404 Page Polish (`NotFound.tsx`)**:
   - Friendly Soft Cloud 404 screen with search shortcut, direct links to categories ("Baby care", "Mother care"), and "Back to home".
 
+### Addendum Quick Fix: Admin login hardening & copy alignment
+- Removed obsolete 'Public sign-ups are disabled' text from `/admin/login` card footer (aligned with Addendum 1 where customers can register accounts).
+- Mapped Supabase Auth `email_provider_disabled` error variants to clear, owner-facing message: `"Email sign-in is turned off in Supabase settings"`.
+- Ensured any signed-in non-admin (whether visiting `/admin/login` directly or redirected via `AdminGuard`) is automatically signed out and displayed `"This account is not an admin"`.
+- Ensured non-admin credentials submitted on `/admin/login` are immediately signed out and display `"This account is not an admin"`.
+
 ## In progress
 
 - (nothing - Phase 5 complete)
@@ -273,3 +279,4 @@ Phase 5 complete (Ready for Phase 6)
 | 2026-11-22 | Antigravity | Phase 3: Storefront search, dedicated cart page, checkout via place_order, order success with WhatsApp confirmation, order tracking via track_order, policy pages, and end-to-end testing | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Phase 4: Admin portal (/admin, /admin/login, dashboard, products CRUD, WebP upload, categories, orders desk, printable delivery slip, settings), AdminGuard route guard, and RLS security verification | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Phase 5: SEO metadata & JSON-LD schemas, image lazy loading, WCAG AA accessibility audit (100 a11y score), floating WhatsApp button, error boundary, offline banner, and Lighthouse 99/100/100/100 mobile scores | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
+| 2026-11-22 | Antigravity | Addendum Quick Fix: Removed 'Public sign-ups are disabled' from admin login, mapped email_provider_disabled error, enforced signed-in non-admin signout with 'This account is not an admin' message | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |

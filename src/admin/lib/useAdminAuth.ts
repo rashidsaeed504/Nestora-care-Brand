@@ -92,44 +92,62 @@ export function useAdminAuth(): AdminAuthState {
     };
   }, [checkStatus]);
 
-  const login = async (email: string, password: string) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
+  const login = useCallback(
+    async (email: string, password: string) => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const { data, error: signInError } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
 
-      if (signInError) {
-        setError(signInError.message);
-        return { success: false, error: signInError.message };
-      }
+        if (signInError) {
+          const code = ((signInError as { code?: string }).code || '').toLowerCase();
+          const rawMsg = (signInError.message || '').toLowerCase();
+          const isEmailProviderDisabled =
+            code === 'email_provider_disabled' ||
+            rawMsg.includes('email_provider_disabled') ||
+            rawMsg.includes('email provider is disabled') ||
+            rawMsg.includes('email logins are disabled') ||
+            rawMsg.includes('email signups are disabled');
 
-      setSession(data.session);
-      setUser(data.user);
+          const displayError = isEmailProviderDisabled
+            ? 'Email sign-in is turned off in Supabase settings'
+            : signInError.message;
 
-      // Verify admin role via is_admin() RPC
-      const hasAdminRole = await checkStatus();
-      if (!hasAdminRole) {
-        await supabase.auth.signOut();
-        setIsAdmin(false);
-        const msg = 'Access denied. This account does not have administrator privileges.';
+          setError(displayError);
+          return { success: false, error: displayError };
+        }
+
+        setSession(data.session);
+        setUser(data.user);
+
+        // Verify admin role via is_admin() RPC
+        const hasAdminRole = await checkStatus();
+        if (!hasAdminRole) {
+          await supabase.auth.signOut();
+          setUser(null);
+          setSession(null);
+          setIsAdmin(false);
+          const msg = 'This account is not an admin';
+          setError(msg);
+          return { success: false, error: msg };
+        }
+
+        return { success: true };
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Login failed';
         setError(msg);
         return { success: false, error: msg };
+      } finally {
+        setIsLoading(false);
       }
+    },
+    [checkStatus]
+  );
 
-      return { success: true };
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Login failed';
-      setError(msg);
-      return { success: false, error: msg };
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const logout = async () => {
+  const logout = useCallback(async () => {
     setIsLoading(true);
     try {
       await supabase.auth.signOut();
@@ -141,7 +159,7 @@ export function useAdminAuth(): AdminAuthState {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   return {
     user,
