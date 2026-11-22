@@ -4,7 +4,7 @@ Every agent: read `BRIEF.md` first, then this file. Update this file before you 
 
 ## Current phase
 
-Phase 1 complete (Ready for Phase 2)
+Phase 2 complete (Ready for Phase 3)
 
 ## Done
 
@@ -27,65 +27,78 @@ Phase 1 complete (Ready for Phase 2)
   - Accessibility: `:focus-visible` with 2px forest outline and offset.
   - WCAG AA contrast verified for all text pairings on cream, sand, peach, sage, and forest.
 - **Shared UI Components (`src/components/ui/`)**:
-  - `Button`: Pill shape, primary (`bg-forest text-cream`), secondary (`bg-peach text-cocoa`), sand, ghost. Zero borders, active scaling.
-  - `Pill`: Soft status/category pill tag in sage, peach, sand, forest, cream variants.
-  - `Input`: Sand background, zero border, `rounded-2xl`, generous padding, warm red error text with icon (never a red border).
-  - `ArchTile`: Category tiles with alternating arch shapes (round top `rounded-t-[3.5rem]` vs round bottom `rounded-b-[3.5rem]`) to avoid uniform grids.
-  - `ProductCard`: `peach-light` card block, arch image mask in `sage-light`, formatted PKR price (`Rs. 1,250`), primary "Add to cart" pill button with immediate feedback.
-  - `CloudDivider`: Responsive SVG cloud and soft-wave transition dividers, replacing hard dividing lines.
-  - `DecorativeShapes`: Gentle floating cloud and crescent moon shapes for hero and section backdrops.
+  - `Button`, `Pill`, `Input`, `ArchTile`, `ProductCard`, `CloudDivider`, `DecorativeShapes`.
 - **Layout Shell (`src/components/layout/`)**:
-  - `Header`: Announcement notice for Lahore same-day COD, brand wordmark logo, desktop navigation, WhatsApp quick link, live cart item counter, and mobile hamburger button.
-  - `Footer`: Cream-to-sand cloud transition, brand description, Lahore service guarantee, customer care links, and WhatsApp support.
-  - `MobileNav`: Sliding navigation drawer with backdrop, links, same-day delivery badge, and direct WhatsApp contact.
-  - `CartDrawer`: Slide-over floating cart drawer with live Zustand store synchronization, quantity adjustment, item removal, and subtotal calculation.
+  - `Header`, `Footer`, `MobileNav`, `CartDrawer` with live Zustand store synchronization.
 - **Home Page Sections (`src/pages/Home.tsx`)**:
-  1. Hero: Peach block with cloud/moon shapes, clear value promise, "Shop Essentials" CTA, and cloud divider.
-  2. Category Tiles: 4 organic alternating arch tiles for baby and mother care.
-  3. Featured Products: 6 curated products in `peach-light` blocks with `sage-light` arch masks.
-  4. Same-Day Delivery Band: Solid `sage-light` band bounded by soft-wave dividers detailing the 6:00 PM cut-off.
-  5. Why Us: 3 short points in solid color blocks (01, 02, 03) without icon circles.
-  6. WhatsApp Strip: Sand block with direct chat CTA.
+  - Hero, Category Tiles (alternating arch shapes), Featured Products, Same-Day Delivery Band, Why Us (3 points without icon circles), WhatsApp Strip.
 - **Sample Data & Storefront Routes**:
-  - Created `src/data/sampleData.ts` and 6 custom SVG product illustrations in `public/`.
-  - Added storefront pages: `Home`, `Shop`, `CategoryPage`, `ProductDetail` (with "Same-day in Lahore" note), `TrackOrder`, `Checkout`, and `NotFound`.
+  - Created `src/data/sampleData.ts` and 6 custom SVG product placeholders.
+  - Added storefront pages: `Home`, `Shop`, `CategoryPage`, `ProductDetail`, `TrackOrder`, `Checkout`, and `NotFound`.
+
+### Phase 2: Supabase and data layer
+- **Schema Unchanged**: Kept `supabase/schema.sql` completely intact as the strict source of truth.
+- **Database TypeScript Types (`src/types/database.ts`)**:
+  - Generated full TypeScript interfaces for `categories`, `products`, `settings`, `orders`, `order_items`, `admins`, and database RPC functions (`place_order`, `track_order`, `is_admin`).
+- **Supabase Client (`src/lib/supabase.ts`)**:
+  - Strongly typed client `createClient<Database>()` reading `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+  - Strictly uses public anon key only.
+- **Dev-Only Seed File (`supabase/seed.sql`)**:
+  - Created dev-only seed script containing the 2 standard categories ('Mother care', 'Baby care') and 8 sample products (4 baby care, 4 mother care; no medicines, no prescription items).
+  - Uses `on conflict (slug) do update ...` for safe, idempotent execution in Supabase SQL editor.
+  - Updates store settings with Lahore delivery fee and 6:00 PM same-day cutoff time.
+- **Data Access Layer & React Hooks (`src/lib/api.ts` & `src/hooks/useData.ts`)**:
+  - `useCategories()`: Fetches active categories ordered by `sort_order`.
+  - `useProducts(options)`: Fetches active products with joined category information, supporting category filtering, featured products, and limit constraints.
+  - `useProduct(slug)`: Fetches single product details with joined category.
+  - `useSettings()`: Fetches store settings (store status, cutoff time, delivery fees, WhatsApp number).
+  - Graceful fallback: Provides typed fallback data so the storefront renders smoothly if the database hasn't been seeded yet.
+- **Storefront Live Data Integration**:
+  - `Home.tsx`: Replaced hardcoded sample data with live `useCategories()`, `useProducts({ featuredOnly: true })`, and `useSettings()`.
+  - `Shop.tsx`: Live categories and product listing with dynamic category pill filtering.
+  - `CategoryPage.tsx`: Live category products by category slug.
+  - `ProductDetail.tsx`: Live product details, stock, pricing, and "Same-day in Lahore" note with live cutoff time.
+- **Bundle Optimization**:
+  - Configured Rollup vendor and Supabase chunking in `vite.config.ts` to keep client bundles lightweight for mobile 4G users.
 - **Quality Verification**:
   - `npm run lint` passes with 0 errors and 0 warnings.
   - `npm run build` passes with 0 errors.
 
 ## In progress
 
-- (nothing - Phase 1 complete)
+- (nothing - Phase 2 complete)
 
 ## Next
 
-- **Phase 2: Supabase and data layer**
-  - Owner executes `supabase/schema.sql` in the Supabase SQL editor.
-  - Connect Supabase client with typed data queries/hooks.
-  - Provide dev-only `seed.sql` with sample categories and products.
-  - Replace hardcoded sample data on Home and Shop with live Supabase data.
+- **Phase 3: Storefront and checkout**
+  - Implement full shop catalog, search, and category navigation.
+  - Implement cart drawer & dedicated cart page.
+  - Implement checkout flow calling the `place_order` database RPC (server-computed prices, stock deduction, anti-spam honeypot).
+  - Implement order success page with prefilled WhatsApp confirmation link.
+  - Implement order tracking via `track_order` database RPC (phone + order number).
+  - Implement policy pages (delivery, returns, about, contact).
+  - Comprehensive end-to-end order flow testing.
 
 ## Questions for the owner
 
-- Please confirm when you have executed `supabase/schema.sql` in your Supabase project so Phase 2 data integration can proceed.
+- Have you executed `supabase/seed.sql` in your Supabase SQL editor? The categories table is already active in your project; running `seed.sql` will populate the 8 sample products into your live database.
+- Note: `supabase/schema.sql` was not modified in Phase 2, keeping your database contract untouched.
 
 ## How to test what exists
 
-1. **Development Server**:
+1. **Test live data fetching**:
    ```bash
    npm run dev
    ```
    Open `http://localhost:5173`.
-2. **Visual & Design System Tests**:
-   - Verify the "Soft Cloud" theme: no borders on cards, buttons, or inputs; no gradients; soft SVG cloud transitions.
-   - Observe the alternating arch category tiles (round top vs round bottom).
-   - Test responsive layout on mobile viewport (hamburger menu opens `MobileNav` drawer).
-3. **Cart & Interactive Tests**:
-   - Click "Add to cart" on any product card or the product detail page (`/product/gentle-baby-wash`).
-   - Observe the button feedback ("Added to cart") and the header cart badge updating.
-   - Click the cart button in the header: verify `CartDrawer` opens with items, quantity increment/decrement, and subtotal.
-   - Navigate to `/shop`, `/track-order`, and `/checkout` to inspect page shells.
-4. **Build & Lint Verification**:
+   - Observe categories and featured products loading from Supabase via `src/hooks/useData.ts`.
+   - Click "View All Products" or go to `/shop` to test category pill filters.
+   - Click on any product to open `/product/:slug` and verify live data and same-day delivery cutoff.
+2. **Execute seed in Supabase (Optional for live DB items)**:
+   - In your Supabase dashboard, open the **SQL Editor**.
+   - Paste and execute `supabase/seed.sql`.
+   - Refresh the web app: the 8 sample products will display directly from your Supabase database.
+3. **Verify Lint & Production Build**:
    ```bash
    npm run lint
    npm run build
@@ -96,4 +109,5 @@ Phase 1 complete (Ready for Phase 2)
 | Date | Agent | What changed | State of the build |
 |---|---|---|---|
 | 2026-11-22 | Antigravity | Phase 0 setup: Vite + React + TS + Tailwind tokens + fonts + brand/copy configs + formatters | Clean build |
-| 2026-11-22 | Antigravity | Phase 1: Shared UI components (Button, Pill, Input, ArchTile, ProductCard, CloudDivider), Header, Footer, MobileNav, CartDrawer, Home page, sample data, and routes | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
+| 2026-11-22 | Antigravity | Phase 1: Shared UI components, layout shell, home page, sample data, and routes | Clean build |
+| 2026-11-22 | Antigravity | Phase 2: Database types, typed Supabase client, dev seed.sql (2 categories, 8 products), data hooks, and live data integration on Home/Shop/Product pages | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |

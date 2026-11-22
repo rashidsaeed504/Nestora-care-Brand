@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { brand } from '@/config/brand';
 import { copy } from '@/config/copy';
-import { sampleCategories, sampleProducts } from '@/data/sampleData';
+import { useCategories, useProducts, useSettings } from '@/hooks/useData';
 import { Button } from '@/components/ui/Button';
 import { Pill } from '@/components/ui/Pill';
 import { ArchTile } from '@/components/ui/ArchTile';
@@ -22,25 +22,44 @@ import { CloudShape, MoonShape } from '@/components/ui/DecorativeShapes';
 import { buildWhatsAppLink } from '@/lib/format';
 
 export const Home: React.FC = () => {
+  const { categories, loading: categoriesLoading } = useCategories();
+  const { products: featuredProducts, loading: productsLoading } = useProducts({
+    featuredOnly: true,
+    limit: 6,
+  });
+  const { settings } = useSettings();
+
+  const whatsAppNumber = settings?.whatsapp_number || brand.contact.defaultWhatsApp;
   const whatsAppLink = buildWhatsAppLink(
-    brand.contact.defaultWhatsApp,
+    whatsAppNumber,
     'Hi Nestora, I would like to order mother & baby care essentials.'
   );
 
-  const getCategoryIcon = (iconName: string) => {
-    switch (iconName) {
-      case 'Package':
+  // Format same-day cutoff for friendly display
+  const rawCutoff = settings?.same_day_cutoff || '18:00';
+  const cutoffTime = rawCutoff.startsWith('18') ? '6:00 PM' : rawCutoff.slice(0, 5);
+
+  const getCategoryIcon = (index: number) => {
+    switch (index % 4) {
+      case 0:
         return <Package className="h-6 w-6 text-forest" />;
-      case 'Sparkles':
+      case 1:
         return <Sparkles className="h-6 w-6 text-cocoa" />;
-      case 'Milk':
+      case 2:
         return <Milk className="h-6 w-6 text-forest" />;
-      case 'Heart':
+      case 3:
         return <Heart className="h-6 w-6 text-cocoa" />;
       default:
         return <Sparkles className="h-6 w-6 text-forest" />;
     }
   };
+
+  const tileColors: Array<'sage-light' | 'peach-light' | 'sand' | 'peach'> = [
+    'sage-light',
+    'peach-light',
+    'sand',
+    'peach',
+  ];
 
   return (
     <div className="bg-cream">
@@ -127,21 +146,31 @@ export const Home: React.FC = () => {
             </p>
           </div>
 
-          {/* Alternating Arch Tiles Grid */}
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {sampleCategories.map((category) => (
-              <ArchTile
-                key={category.id}
-                title={category.name}
-                description={category.description}
-                itemCount={category.itemCount}
-                shapeVariant={category.shapeVariant}
-                bgColor={category.bgColor}
-                icon={getCategoryIcon(category.iconName)}
-                to={`/category/${category.slug}`}
-              />
-            ))}
-          </div>
+          {/* Alternating Arch Tiles Grid with live Supabase data */}
+          {categoriesLoading ? (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {[0, 1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className={`h-64 rounded-4xl p-6 ${tileColors[i % 4]} animate-pulse opacity-60`}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {categories.map((category, index) => (
+                <ArchTile
+                  key={category.id}
+                  title={category.name}
+                  description={category.description || undefined}
+                  shapeVariant={index % 2 === 0 ? 'arch-top' : 'arch-bottom'}
+                  bgColor={tileColors[index % tileColors.length]}
+                  icon={getCategoryIcon(index)}
+                  to={`/category/${category.slug}`}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -169,23 +198,36 @@ export const Home: React.FC = () => {
             </Link>
           </div>
 
-          {/* Product Cards Grid */}
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {sampleProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                id={product.id}
-                name={product.name}
-                slug={product.slug}
-                price={product.price}
-                compareAtPrice={product.compareAtPrice}
-                imageUrl={product.imageUrl}
-                categoryName={product.categoryName}
-                badge={product.badge}
-                stock={product.stock}
-              />
-            ))}
-          </div>
+          {/* Product Cards Grid with live data */}
+          {productsLoading ? (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="h-96 animate-pulse rounded-4xl bg-peach-light/60 p-4 opacity-70"
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {featuredProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  id={product.id}
+                  name={product.name}
+                  slug={product.slug}
+                  price={Number(product.price)}
+                  compareAtPrice={
+                    product.compare_at_price ? Number(product.compare_at_price) : null
+                  }
+                  imageUrl={product.images?.[0] || '/placeholder-baby-wash.svg'}
+                  categoryName={product.category?.name}
+                  badge={product.is_featured ? 'Featured' : undefined}
+                  stock={product.stock}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -201,7 +243,7 @@ export const Home: React.FC = () => {
         <div className="relative mx-auto max-w-4xl px-4 text-center md:px-8">
           <div className="mb-4 inline-flex items-center gap-2 rounded-pill bg-forest px-4 py-1.5 text-xs font-bold text-cream">
             <Clock className="h-3.5 w-3.5" />
-            <span>Orders Before 6:00 PM Hand-Delivered Today</span>
+            <span>Orders Before {cutoffTime} Hand-Delivered Today</span>
           </div>
 
           <h2 className="font-heading text-3xl font-bold tracking-tight text-cocoa sm:text-4xl md:text-5xl">
@@ -310,7 +352,7 @@ export const Home: React.FC = () => {
                 <Button variant="primary" size="lg">
                   <MessageCircle className="h-5 w-5" />
                   <span>
-                    {copy.home.whatsAppButton} ({brand.contact.defaultPhone})
+                    {copy.home.whatsAppButton} ({whatsAppNumber})
                   </span>
                 </Button>
               </a>

@@ -1,15 +1,19 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { sampleCategories, sampleProducts } from '@/data/sampleData';
+import { useCategories, useProducts } from '@/hooks/useData';
 import { ProductCard } from '@/components/ui/ProductCard';
 import { Button } from '@/components/ui/Button';
 import { copy } from '@/config/copy';
 
 export const CategoryPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const category = sampleCategories.find((c) => c.slug === slug);
-  const filteredProducts = sampleProducts.filter((p) => !slug || p.categorySlug === slug);
+  const { categories } = useCategories();
+  const { products, loading: productsLoading } = useProducts({
+    categorySlug: slug,
+  });
+
+  const category = categories.find((c) => c.slug === slug);
 
   return (
     <div className="bg-cream py-10 md:py-16">
@@ -33,19 +37,28 @@ export const CategoryPage: React.FC = () => {
           )}
         </div>
 
-        {filteredProducts.length > 0 ? (
+        {productsLoading ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredProducts.map((product) => (
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-96 animate-pulse rounded-4xl bg-peach-light/60 p-4 opacity-70"
+              />
+            ))}
+          </div>
+        ) : products.length > 0 ? (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {products.map((product) => (
               <ProductCard
                 key={product.id}
                 id={product.id}
                 name={product.name}
                 slug={product.slug}
-                price={product.price}
-                compareAtPrice={product.compareAtPrice}
-                imageUrl={product.imageUrl}
-                categoryName={product.categoryName}
-                badge={product.badge}
+                price={Number(product.price)}
+                compareAtPrice={product.compare_at_price ? Number(product.compare_at_price) : null}
+                imageUrl={product.images?.[0] || '/placeholder-baby-wash.svg'}
+                categoryName={product.category?.name || category?.name}
+                badge={product.is_featured ? 'Featured' : undefined}
                 stock={product.stock}
               />
             ))}

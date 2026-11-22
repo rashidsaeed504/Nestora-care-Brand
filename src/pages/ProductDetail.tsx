@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Check, ShoppingBag, Truck, ShieldCheck, Heart } from 'lucide-react';
-import { sampleProducts } from '@/data/sampleData';
+import { useProduct, useSettings } from '@/hooks/useData';
 import { formatPKR } from '@/lib/format';
 import { copy } from '@/config/copy';
 import { brand } from '@/config/brand';
@@ -11,10 +11,32 @@ import { Pill } from '@/components/ui/Pill';
 
 export const ProductDetail: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const product = sampleProducts.find((p) => p.slug === slug);
+  const { product, loading } = useProduct(slug);
+  const { settings } = useSettings();
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
   const addItem = useCartStore((state) => state.addItem);
+
+  const rawCutoff = settings?.same_day_cutoff || '18:00';
+  const cutoffTime = rawCutoff.startsWith('18') ? '6:00 PM' : rawCutoff.slice(0, 5);
+
+  if (loading) {
+    return (
+      <div className="bg-cream py-16">
+        <div className="mx-auto max-w-6xl px-4 md:px-8">
+          <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
+            <div className="aspect-square animate-pulse rounded-b-4xl rounded-t-[4rem] bg-sage-light/60" />
+            <div className="space-y-4">
+              <div className="h-6 w-32 animate-pulse rounded-pill bg-sand" />
+              <div className="h-10 w-3/4 animate-pulse rounded-2xl bg-sand" />
+              <div className="h-8 w-24 animate-pulse rounded-2xl bg-sand" />
+              <div className="h-32 animate-pulse rounded-3xl bg-sand/60" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -40,8 +62,8 @@ export const ProductDetail: React.FC = () => {
         id: product.id,
         name: product.name,
         slug: product.slug,
-        price: product.price,
-        imageUrl: product.imageUrl,
+        price: Number(product.price),
+        imageUrl: product.images?.[0] || '/placeholder-baby-wash.svg',
         maxStock: product.stock,
       },
       quantity
@@ -49,6 +71,9 @@ export const ProductDetail: React.FC = () => {
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 1600);
   };
+
+  const productPrice = Number(product.price);
+  const comparePrice = product.compare_at_price ? Number(product.compare_at_price) : null;
 
   return (
     <div className="bg-cream py-8 md:py-16">
@@ -66,7 +91,7 @@ export const ProductDetail: React.FC = () => {
           {/* Left Column: Product Image inside Arch Mask in sage-light */}
           <div className="flex aspect-square w-full items-center justify-center rounded-b-4xl rounded-t-[4rem] bg-sage-light p-8">
             <img
-              src={product.imageUrl}
+              src={product.images?.[0] || '/placeholder-baby-wash.svg'}
               alt={product.name}
               className="h-full w-full object-contain"
             />
@@ -75,17 +100,19 @@ export const ProductDetail: React.FC = () => {
           {/* Right Column: Details & Purchasing Controls */}
           <div className="flex flex-col justify-between space-y-6">
             <div>
-              {product.badge && (
+              {product.is_featured && (
                 <div className="mb-3">
                   <Pill variant="forest" size="sm">
-                    {product.badge}
+                    Featured Essential
                   </Pill>
                 </div>
               )}
 
-              <span className="text-xs font-semibold uppercase tracking-wider text-cocoa/60">
-                {product.categoryName}
-              </span>
+              {product.category?.name && (
+                <span className="text-xs font-semibold uppercase tracking-wider text-cocoa/60">
+                  {product.category.name}
+                </span>
+              )}
 
               <h1 className="mt-2 font-heading text-2xl font-bold leading-tight text-cocoa sm:text-3xl md:text-4xl">
                 {product.name}
@@ -93,18 +120,20 @@ export const ProductDetail: React.FC = () => {
 
               <div className="mt-4 flex items-baseline gap-3">
                 <span className="font-heading text-3xl font-extrabold text-forest">
-                  {formatPKR(product.price)}
+                  {formatPKR(productPrice)}
                 </span>
-                {product.compareAtPrice && product.compareAtPrice > product.price && (
+                {comparePrice && comparePrice > productPrice && (
                   <span className="text-base font-semibold text-cocoa/40 line-through">
-                    {formatPKR(product.compareAtPrice)}
+                    {formatPKR(comparePrice)}
                   </span>
                 )}
               </div>
 
-              <p className="mt-6 text-sm leading-relaxed text-cocoa/80 md:text-base">
-                {product.description}
-              </p>
+              {product.description && (
+                <p className="mt-6 text-sm leading-relaxed text-cocoa/80 md:text-base">
+                  {product.description}
+                </p>
+              )}
             </div>
 
             {/* Same-day Lahore Note (Strictly required by BRIEF Section 3) */}
@@ -114,7 +143,8 @@ export const ProductDetail: React.FC = () => {
                 <span>Same-day in Lahore</span>
               </div>
               <p className="text-cocoa/80">
-                Order before 6:00 PM for doorstep hand-delivery today across all Lahore sectors.
+                Order before {cutoffTime} for doorstep hand-delivery today across all Lahore
+                sectors.
               </p>
             </div>
 
@@ -137,13 +167,16 @@ export const ProductDetail: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}
+                    disabled={quantity >= product.stock}
                     aria-label="Increase quantity"
-                    className="flex h-6 w-6 items-center justify-center font-bold text-cocoa hover:text-forest"
+                    className="flex h-6 w-6 items-center justify-center font-bold text-cocoa hover:text-forest disabled:opacity-30"
                   >
                     +
                   </button>
                 </div>
-                <span className="text-xs font-medium text-cocoa/60">{product.stock} in stock</span>
+                <span className="text-xs font-medium text-cocoa/60">
+                  {product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}
+                </span>
               </div>
 
               <Button
