@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { X, MessageCircle, MapPin, Truck, User, LogOut, UserPlus, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, MessageCircle, MapPin, Truck, User, LogOut, UserPlus, ChevronDown, ChevronUp, Star, Package } from 'lucide-react';
 import { brand } from '@/config/brand';
 import { copy } from '@/config/copy';
 import { useCustomerAuth } from '@/hooks/useCustomerAuth';
@@ -13,7 +13,7 @@ export interface MobileNavProps {
 }
 
 export const MobileNav: React.FC<MobileNavProps> = ({ isOpen, onClose }) => {
-  const { user, activeOrdersCount, signOut } = useCustomerAuth();
+  const { user, activeOrdersCount, pendingReviewsCount, signOut } = useCustomerAuth();
   const { categories } = useCategories();
   const [expandedCat, setExpandedCat] = useState<string | null>(null);
 
@@ -97,9 +97,34 @@ export const MobileNav: React.FC<MobileNavProps> = ({ isOpen, onClose }) => {
                     <User className="h-4 w-4 text-forest" />
                     <span>My Account</span>
                   </span>
+                </Link>
+                <Link
+                  to="/account/orders"
+                  onClick={onClose}
+                  className="flex items-center justify-between rounded-xl px-3 py-1.5 text-xs font-semibold text-cocoa/80 hover:bg-peach-light hover:text-cocoa focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                >
+                  <span className="flex items-center gap-2">
+                    <Package className="h-3.5 w-3.5 text-forest" />
+                    <span>My Orders</span>
+                  </span>
                   {activeOrdersCount > 0 && (
                     <span className="flex h-5 w-5 items-center justify-center rounded-pill bg-peach-dark text-[11px] font-bold text-cream">
                       {activeOrdersCount}
+                    </span>
+                  )}
+                </Link>
+                <Link
+                  to="/account/reviews"
+                  onClick={onClose}
+                  className="flex items-center justify-between rounded-xl px-3 py-1.5 text-xs font-semibold text-cocoa/80 hover:bg-peach-light hover:text-cocoa focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                >
+                  <span className="flex items-center gap-2">
+                    <Star className="h-3.5 w-3.5 text-forest" />
+                    <span>Reviews</span>
+                  </span>
+                  {pendingReviewsCount > 0 && (
+                    <span className="flex h-5 w-5 items-center justify-center rounded-pill bg-peach-dark text-[11px] font-bold text-cream">
+                      {pendingReviewsCount}
                     </span>
                   )}
                 </Link>

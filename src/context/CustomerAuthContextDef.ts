@@ -16,6 +16,7 @@ export interface CustomerAuthContextType {
   profile: CustomerProfileRow | null;
   isLoading: boolean;
   activeOrdersCount: number;
+  pendingReviewsCount: number;
   signUp: (params: SignUpParams) => Promise<{ success: boolean; error?: string }>;
   signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   signOut: () => Promise<void>;
@@ -24,6 +25,7 @@ export interface CustomerAuthContextType {
   updateProfile: (updates: Partial<CustomerProfileUpdate>) => Promise<{ success: boolean; error?: string }>;
   refreshProfile: () => Promise<void>;
   refreshActiveOrdersCount: () => Promise<void>;
+  refreshPendingReviewsCount: () => Promise<void>;
 }
 
 export const CustomerAuthContext = createContext<CustomerAuthContextType | undefined>(undefined);

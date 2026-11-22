@@ -1,9 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Package, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ShoppingBag } from 'lucide-react';
+import { Package, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ShoppingBag, User, Star } from 'lucide-react';
 import { brand } from '@/config/brand';
 import { formatPKR } from '@/lib/format';
 import { useCustomerOrders } from '@/hooks/useCustomerOrders';
+import { useCustomerAuth } from '@/hooks/useCustomerAuth';
 import { Button } from '@/components/ui/Button';
 import { SEOHead } from '@/components/seo/SEOHead';
 
@@ -16,6 +17,7 @@ const statusBadgeMap: Record<string, { label: string; bg: string; text: string }
 };
 
 export const CustomerOrders: React.FC = () => {
+  const { activeOrdersCount, pendingReviewsCount } = useCustomerAuth();
   const { orders, totalCount, totalPages, currentPage, isLoading, error, goToPage } =
     useCustomerOrders(1, 10);
 
@@ -37,7 +39,7 @@ export const CustomerOrders: React.FC = () => {
           </div>
 
           {/* Page Heading */}
-          <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h1 className="font-heading text-3xl font-bold text-cocoa">My Orders</h1>
               <p className="mt-1 text-xs text-cocoa/75">
@@ -47,6 +49,43 @@ export const CustomerOrders: React.FC = () => {
             <Button to="/shop" variant="secondary" size="sm" icon={<ShoppingBag className="h-4 w-4" />}>
               <span>Shop Essentials</span>
             </Button>
+          </div>
+
+          {/* Account Shared Navigation Tabs */}
+          <div className="mb-8 flex flex-wrap gap-2">
+            <Link
+              to="/account"
+              className="flex items-center gap-2 rounded-pill bg-sand px-5 py-2.5 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+            >
+              <User className="h-4 w-4" />
+              <span>Profile</span>
+            </Link>
+
+            <button
+              type="button"
+              className="flex items-center gap-2 rounded-pill bg-forest px-5 py-2.5 text-xs font-bold text-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+            >
+              <Package className="h-4 w-4" />
+              <span>Orders</span>
+              {activeOrdersCount > 0 && (
+                <span className="flex h-5 w-5 items-center justify-center rounded-pill bg-peach-dark text-[11px] font-bold text-cream">
+                  {activeOrdersCount}
+                </span>
+              )}
+            </button>
+
+            <Link
+              to="/account/reviews"
+              className="flex items-center gap-2 rounded-pill bg-sand px-5 py-2.5 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+            >
+              <Star className="h-4 w-4" />
+              <span>Reviews</span>
+              {pendingReviewsCount > 0 && (
+                <span className="flex h-5 w-5 items-center justify-center rounded-pill bg-peach-dark text-[11px] font-bold text-cream">
+                  {pendingReviewsCount}
+                </span>
+              )}
+            </Link>
           </div>
 
           {isLoading ? (

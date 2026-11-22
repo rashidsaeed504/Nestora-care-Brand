@@ -1,5 +1,11 @@
 import { supabase } from '@/lib/supabase';
-import type { PublicReview, ProductReviewStatsRow, PendingReviewItem } from '@/types/database';
+import type {
+  PublicReview,
+  ProductReviewStatsRow,
+  PendingReviewItem,
+  ReviewableItem,
+  CustomerReviewItem,
+} from '@/types/database';
 
 /**
  * Maps raw database error messages from review RPCs to clear, friendly customer-facing text.
@@ -249,5 +255,111 @@ export async function dismissReviewPrompt(orderId: string): Promise<boolean> {
     return !error;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Fetch all delivered items that the customer has not reviewed yet (ignoring 30-day popup window and prompt dismissal).
+ */
+export async function fetchReviewableItems(): Promise<ReviewableItem[]> {
+  try {
+    type ReviewableItemsFn = (
+      name: string
+    ) => Promise<{ data: ReviewableItem[] | null; error: Error | null }>;
+
+    const { data, error } = await (supabase.rpc as unknown as ReviewableItemsFn)(
+      'reviewable_items'
+    );
+
+    if (error) {
+      console.warn('[Nestora Reviews] Error fetching reviewable items:', error.message);
+      return [];
+    }
+
+    return data || [];
+  } catch (err) {
+    console.warn('[Nestora Reviews] Exception fetching reviewable items:', err);
+    return [];
+  }
+}
+
+/**
+ * Fetch the authenticated customer's own reviews, newest first.
+ * Embeds product name, slug, and images.
+ */
+export async function fetchCustomerReviews(): Promise<CustomerReviewItem[]> {
+  try {
+    const { data, error } = await supabase
+      .from('reviews')
+      .select('id, product_id, rating, title, body, created_at, is_visible, products(name, slug, images)')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.warn('[Nestora Reviews] Error fetching customer reviews:', error.message);
+      return [];
+    }
+
+    return (data as unknown as CustomerReviewItem[]) || [];
+  } catch (err) {
+    console.warn('[Nestora Reviews] Exception fetching customer reviews:', err);
+    return [];
+  }
+}
+
+/**
+ * Delete a review owned by the authenticated customer.
+ */
+export async function deleteCustomerReview(
+  reviewId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { error } = await supabase
+      .from('reviews')
+      .delete()
+      .eq('id', reviewId);
+
+    if (error) {
+      return {
+        success: false,
+        error: mapReviewError(error),
+      };
+    }
+
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error: mapReviewError(err),
+    };
+  }
+}
+
+/**
+ * Fetch customer reviews for a list of product IDs (e.g. for order items).
+ */
+export async function fetchCustomerReviewsForProducts(
+  productIds: string[]
+): Promise<Record<string, CustomerReviewItem>> {
+  if (!productIds || productIds.length === 0) {
+    return {};
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('reviews')
+      .select('id, product_id, rating, title, body, created_at, is_visible')
+      .in('product_id', productIds);
+
+    if (error || !data) {
+      return {};
+    }
+
+    const map: Record<string, CustomerReviewItem> = {};
+    (data as unknown as CustomerReviewItem[]).forEach((item) => {
+      map[item.product_id] = item;
+    });
+    return map;
+  } catch {
+    return {};
   }
 }

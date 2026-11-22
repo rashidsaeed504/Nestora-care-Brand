@@ -15,7 +15,7 @@ export interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ onOpenMobileNav, onOpenCart }) => {
   const itemCount = useCartStore((state) => state.getItemCount());
-  const { user, activeOrdersCount } = useCustomerAuth();
+  const { user, activeOrdersCount, pendingReviewsCount } = useCustomerAuth();
   const { categories } = useCategories();
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
@@ -153,17 +153,17 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileNav, onOpenCart }) =
           {user ? (
             <Link
               to="/account"
-              aria-label={`My Account${activeOrdersCount > 0 ? `, ${activeOrdersCount} active orders` : ''}`}
+              aria-label={`My Account${activeOrdersCount > 0 ? `, ${activeOrdersCount} active orders` : ''}${pendingReviewsCount > 0 ? `, ${pendingReviewsCount} reviews waiting` : ''}`}
               className="relative flex items-center gap-1.5 rounded-pill bg-sand px-3.5 py-2.5 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
             >
               <User className="h-4 w-4 text-forest" />
               <span className="hidden sm:inline">Account</span>
-              {activeOrdersCount > 0 && (
+              {(activeOrdersCount > 0 || pendingReviewsCount > 0) && (
                 <span
-                  aria-label={`${activeOrdersCount} active orders`}
+                  aria-label={`${activeOrdersCount} active orders, ${pendingReviewsCount} reviews waiting`}
                   className="flex h-5 w-5 items-center justify-center rounded-pill bg-peach-dark text-[11px] font-bold text-cream"
                 >
-                  {activeOrdersCount}
+                  {activeOrdersCount > 0 ? activeOrdersCount : pendingReviewsCount}
                 </span>
               )}
             </Link>

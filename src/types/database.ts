@@ -437,6 +437,22 @@ export interface PublicReview {
   created_at: string;
 }
 
+// Customer review item with embedded product details
+export interface CustomerReviewItem {
+  id: string;
+  product_id: string;
+  rating: number;
+  title: string | null;
+  body: string | null;
+  created_at: string;
+  is_visible: boolean;
+  products?: {
+    name: string;
+    slug: string;
+    images: string[];
+  } | null;
+}
+
 // Order with items join type
 export interface OrderWithItems extends OrderRow {
   order_items: OrderItemRow[];

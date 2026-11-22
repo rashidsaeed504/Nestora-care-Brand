@@ -155,7 +155,7 @@ export const DeliveryReviewPromptModal: React.FC = () => {
                 Your order #{activeGroup.orderNumber} was delivered. How were the products?
               </h2>
               <p className="mt-1 text-xs text-cocoa/75">
-                Share a quick star rating for the items you received
+                Share a quick star rating for the items you received. You can review any time from Account → Reviews.
               </p>
             </div>
 
@@ -218,15 +218,20 @@ export const DeliveryReviewPromptModal: React.FC = () => {
 
             {/* Action Buttons */}
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={dismiss}
-                disabled={submitting}
-              >
-                <span>Maybe later</span>
-              </Button>
+              <div className="flex flex-col items-start gap-0.5">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={dismiss}
+                  disabled={submitting}
+                >
+                  <span>Maybe later</span>
+                </Button>
+                <span className="pl-2 text-[10px] text-cocoa/60">
+                  You can review any time from Account → Reviews.
+                </span>
+              </div>
 
               <Button
                 type="submit"

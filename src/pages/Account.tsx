@@ -10,6 +10,7 @@ import {
   AlertCircle,
   Truck,
   ArrowRight,
+  Star,
 } from 'lucide-react';
 import { brand } from '@/config/brand';
 import { formatPKR } from '@/lib/format';
@@ -22,7 +23,7 @@ import { SEOHead } from '@/components/seo/SEOHead';
 
 export const Account: React.FC = () => {
   const navigate = useNavigate();
-  const { user, profile, activeOrdersCount, updateProfile, signOut } = useCustomerAuth();
+  const { user, profile, activeOrdersCount, pendingReviewsCount, updateProfile, signOut } = useCustomerAuth();
   const { activeOrder, orders, isLoading: ordersLoading } = useCustomerOrders(1, 5);
 
   const [activeTab, setActiveTab] = useState<'profile' | 'orders'>('profile');
@@ -153,6 +154,19 @@ export const Account: React.FC = () => {
                 </span>
               )}
             </button>
+
+            <Link
+              to="/account/reviews"
+              className="flex items-center gap-2 rounded-pill bg-sand px-5 py-2.5 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+            >
+              <Star className="h-4 w-4" />
+              <span>Reviews</span>
+              {pendingReviewsCount > 0 && (
+                <span className="flex h-5 w-5 items-center justify-center rounded-pill bg-peach-dark text-[11px] font-bold text-cream">
+                  {pendingReviewsCount}
+                </span>
+              )}
+            </Link>
           </div>
 
           {/* Tab Content */}

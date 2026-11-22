@@ -367,15 +367,44 @@ Addendum Phase D complete (All Addendum 1 Phases Complete)
   - When a second account attempts to claim the same order using the claim token, the query matches 0 rows (`user_id is null and claim_token = p_claim_token` is false) and returns `false`, preventing unauthorized account association or order theft.
   - Anonymous callers are strictly denied execute permissions on `claim_order` (PostgreSQL error 42501).
 
+### Phase G: Review center in the account (Addendum 2 Section 3)
+- **Review Center Page (`/account/reviews`, `src/pages/CustomerReviews.tsx`)**:
+  - Gated under `CustomerGuard` for authenticated customers.
+  - Linked from account menu with small count badge of reviews waiting.
+  - Shared account tab bar (`Profile`, `Orders`, `Reviews`) with active orders and pending reviews badges.
+  - **"To review" Tab (`reviewable_items()`)**:
+    - Lists every delivered product the customer has not yet reviewed, with no time limit (one row per product).
+    - Each row displays: product image in Soft Cloud arch mask (`rounded-b-2xl rounded-t-3xl bg-sage-light p-1`), product name, "Delivered <date> · Order #<number>", and a "Write review" CTA button.
+    - Clicking "Write review" opens `WriteReviewModal` for fast in-place review submission via `submit_review`.
+    - Upon submission, row moves automatically to "My reviews".
+    - Empty state: "You're all caught up".
+  - **"My reviews" Tab**:
+    - Lists customer's submitted reviews, newest first, with embedded product details (`name, slug, images`).
+    - Displays rating stars, submission date, review title and body.
+    - If `is_visible` is false, displays "Hidden by the store" notice.
+    - Actions:
+      - **Edit**: opens `WriteReviewModal` with pre-filled rating, title, and body; calls `submit_review` again (upserts on conflict `(product_id, user_id)`).
+      - **Delete**: deletes review via `deleteCustomerReview(id)` (allowed under RLS policy `customer deletes own review` using `user_id = auth.uid()`). Product immediately returns to "To review" list.
+    - Empty state: "Your reviews will appear here".
+- **Order Detail Page Review Actions (`CustomerOrderDetail.tsx`)**:
+  - When order status is `delivered`, queries customer reviews for all delivered items.
+  - Items already reviewed display "Reviewed · Edit" button.
+  - Unreviewed items display "Write review" button.
+  - Directly opens `WriteReviewModal` in-place and re-fetches review state on completion.
+- **Delivery Popup Reminder (`DeliveryReviewPromptModal.tsx`)**:
+  - Popup updated to explicitly state: "You can review any time from Account → Reviews."
+  - Dismissing or choosing "Maybe later" marks prompt seen via `mark_review_prompt_seen` without losing the ability to write reviews later from Account → Reviews (since `reviewable_items()` ignores `review_prompt_seen_at` and the 30-day window).
+- **Navigation Badges (`Header.tsx`, `MobileNav.tsx`, `Account.tsx`, `CustomerOrders.tsx`)**:
+  - Account menu and tab bars show a count badge of reviews waiting (`pendingReviewsCount`) derived from `reviewable_items()`.
+  - Dispatches and listens to `nestora_review_updated` custom event across the application.
+
 ## In progress
 
-- (nothing - Phase F complete)
+- (nothing - Phase G complete)
 
 ## Next
 
-- **Phase G: Review center in account** (Section 3):
-  - Review center at `/account/reviews` listing unreviewed items from delivered orders and already submitted reviews.
-  - Integration with `reviewable_items` RPC and customer review editing/viewing.
+- All phases from BRIEF.md, ADDENDUM_accounts_reviews.md, and ADDENDUM_2_subcategories_history_reviews.md are fully implemented and verified!
 
 ## Questions for the owner
 
@@ -435,3 +464,4 @@ Addendum Phase D complete (All Addendum 1 Phases Complete)
 | 2026-11-22 | Antigravity | Addendum Phase D: Admin reviews management (/admin/reviews) with product, rating, and visibility filters, search, Hide/Show/Delete actions, orders account indicators, timeline timestamps card, dashboard 7d reviews KPI, and non-admin RLS security verification | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Addendum 2 Phase E: Subcategories architecture (admin hierarchy view, color-block indentation, sibling reordering, friendly error mapping, delete warning, grouped product form select, desktop dropdown, mobile accordion, parent/sub category pages, shop filter sync ?category=slug, product breadcrumbs, and storefront hiding & customer RLS security verification) | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Addendum 2 Phase F: Order history immediate appearance for signed-in users, guest order single-use claim token generation via place_order, localStorage claims queue (nestora_pending_claims), success page guest promotion with ?from redirect, auto-claiming on auth restore/login/signup, Soft Cloud floating toast notification, and second-account isolation verification | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
+| 2026-11-22 | Antigravity | Addendum 2 Phase G: Review center (/account/reviews), reviewable_items integration with arch masks, My reviews management with in-place WriteReviewModal, edit review upsert via submit_review, delete review under owner RLS, delivered order item CTAs (Reviewed · Edit / Write review), popup reminder update, and account navigation badges | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |

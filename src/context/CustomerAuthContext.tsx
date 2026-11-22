@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import type { CustomerProfileRow, CustomerProfileUpdate } from '@/types/database';
 import { useToast } from '@/hooks/useToast';
 import { processPendingOrderClaims } from '@/lib/orderClaims';
+import { fetchReviewableItems } from '@/lib/reviews';
 import {
   CustomerAuthContext,
   type SignUpParams,
@@ -42,6 +43,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [profile, setProfile] = useState<CustomerProfileRow | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [activeOrdersCount, setActiveOrdersCount] = useState<number>(0);
+  const [pendingReviewsCount, setPendingReviewsCount] = useState<number>(0);
 
   // Throttling for sign-ups
   const lastSignupAttemptRef = useRef<number>(0);
@@ -82,6 +84,15 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   }, []);
 
+  const fetchPendingReviewsCount = useCallback(async () => {
+    try {
+      const items = await fetchReviewableItems();
+      setPendingReviewsCount(items.length);
+    } catch (err) {
+      console.warn('[CustomerAuth] Exception fetching pending reviews count:', err);
+    }
+  }, []);
+
   // Process any pending guest order claims for the signed-in customer
   const handleProcessClaims = useCallback(
     async (userId: string) => {
@@ -91,7 +102,10 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
           for (const num of claimedNumbers) {
             showToast(`Order #${num} was added to your account`, 'success');
           }
-          await fetchActiveOrdersCount(userId);
+          await Promise.all([
+            fetchActiveOrdersCount(userId),
+            fetchPendingReviewsCount(),
+          ]);
           window.dispatchEvent(
             new CustomEvent('nestora_order_claimed', {
               detail: { orderNumbers: claimedNumbers },
@@ -102,7 +116,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
         console.warn('[CustomerAuth] Error claiming pending orders:', err);
       }
     },
-    [showToast, fetchActiveOrdersCount]
+    [showToast, fetchActiveOrdersCount, fetchPendingReviewsCount]
   );
 
   const refreshProfile = useCallback(async () => {
@@ -116,6 +130,12 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
       await fetchActiveOrdersCount(user.id);
     }
   }, [user?.id, fetchActiveOrdersCount]);
+
+  const refreshPendingReviewsCount = useCallback(async () => {
+    if (user?.id) {
+      await fetchPendingReviewsCount();
+    }
+  }, [user?.id, fetchPendingReviewsCount]);
 
   useEffect(() => {
     let mounted = true;
@@ -132,6 +152,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
           await Promise.all([
             fetchProfile(data.session.user.id),
             fetchActiveOrdersCount(data.session.user.id),
+            fetchPendingReviewsCount(),
           ]);
           // Process any pending guest claims on session restore
           await handleProcessClaims(data.session.user.id);
@@ -156,12 +177,14 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
         await Promise.all([
           fetchProfile(newSession.user.id),
           fetchActiveOrdersCount(newSession.user.id),
+          fetchPendingReviewsCount(),
         ]);
         // Process any pending guest claims after auth change
         await handleProcessClaims(newSession.user.id);
       } else {
         setProfile(null);
         setActiveOrdersCount(0);
+        setPendingReviewsCount(0);
       }
       setIsLoading(false);
     });
@@ -170,7 +193,19 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
       mounted = false;
       authListener?.subscription.unsubscribe();
     };
-  }, [fetchProfile, fetchActiveOrdersCount, handleProcessClaims]);
+  }, [fetchProfile, fetchActiveOrdersCount, fetchPendingReviewsCount, handleProcessClaims]);
+
+  // Synchronize review waiting count on review submissions, edits, or deletes
+  useEffect(() => {
+    if (!user) return;
+    const onReviewUpdate = () => {
+      fetchPendingReviewsCount();
+    };
+    window.addEventListener('nestora_review_updated', onReviewUpdate);
+    return () => {
+      window.removeEventListener('nestora_review_updated', onReviewUpdate);
+    };
+  }, [user, fetchPendingReviewsCount]);
 
   const signUp = useCallback(
     async (params: SignUpParams): Promise<{ success: boolean; error?: string }> => {
@@ -379,6 +414,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
         profile,
         isLoading,
         activeOrdersCount,
+        pendingReviewsCount,
         signUp,
         signIn,
         signOut,
@@ -387,6 +423,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
         updateProfile,
         refreshProfile,
         refreshActiveOrdersCount,
+        refreshPendingReviewsCount,
       }}
     >
       {children}

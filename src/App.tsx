@@ -23,6 +23,7 @@ import { ResetPassword } from '@/pages/ResetPassword';
 import { Account } from '@/pages/Account';
 import { CustomerOrders } from '@/pages/CustomerOrders';
 import { CustomerOrderDetail } from '@/pages/CustomerOrderDetail';
+import { CustomerReviews } from '@/pages/CustomerReviews';
 import { CustomerGuard } from '@/components/auth/CustomerGuard';
 import { CustomerAuthProvider } from '@/context/CustomerAuthContext';
 import { ToastProvider } from '@/context/ToastContext';
@@ -130,6 +131,7 @@ const AppContent: React.FC = () => {
             <Route path="/account" element={<Account />} />
             <Route path="/account/orders" element={<CustomerOrders />} />
             <Route path="/account/orders/:orderNumber" element={<CustomerOrderDetail />} />
+            <Route path="/account/reviews" element={<CustomerReviews />} />
           </Route>
 
           {/* Admin Authentication */}

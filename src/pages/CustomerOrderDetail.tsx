@@ -1,12 +1,15 @@
-import React from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, MessageCircle, MapPin, CreditCard, AlertCircle, Star } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useParams } from 'react-router-dom';
+import { ArrowLeft, MessageCircle, MapPin, CreditCard, AlertCircle, Star, Check } from 'lucide-react';
 import { brand } from '@/config/brand';
 import { formatPKR, buildWhatsAppLink } from '@/lib/format';
 import { useCustomerOrderDetail } from '@/hooks/useCustomerOrderDetail';
 import { OrderTimeline } from '@/components/account/OrderTimeline';
 import { Button } from '@/components/ui/Button';
 import { SEOHead } from '@/components/seo/SEOHead';
+import { fetchCustomerReviewsForProducts } from '@/lib/reviews';
+import { WriteReviewModal } from '@/components/reviews/WriteReviewModal';
+import type { CustomerReviewItem } from '@/types/database';
 
 const statusBadgeMap: Record<string, { label: string; bg: string; text: string }> = {
   new: { label: 'Order Placed', bg: 'bg-peach-light', text: 'text-cocoa' },
@@ -21,6 +24,29 @@ export const CustomerOrderDetail: React.FC = () => {
   const parsedNum = parseInt(orderNumber || '', 10);
 
   const { order, isLoading, error } = useCustomerOrderDetail(parsedNum);
+
+  const [reviewsMap, setReviewsMap] = useState<Record<string, CustomerReviewItem>>({});
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<{
+    id: string;
+    name: string;
+    existingReview?: CustomerReviewItem | null;
+  } | null>(null);
+
+  const loadOrderReviews = useCallback(async () => {
+    if (!order || order.status !== 'delivered') return;
+    const pids = order.order_items
+      .map((i) => i.product_id)
+      .filter((id): id is string => Boolean(id));
+    if (pids.length > 0) {
+      const map = await fetchCustomerReviewsForProducts(pids);
+      setReviewsMap(map);
+    }
+  }, [order]);
+
+  useEffect(() => {
+    loadOrderReviews();
+  }, [loadOrderReviews]);
 
   if (isLoading) {
     return (
@@ -160,15 +186,41 @@ export const CustomerOrderDetail: React.FC = () => {
                         {formatPKR(item.unit_price * item.quantity)}
                       </div>
 
-                      {/* Review CTA for delivered items */}
-                      {isDelivered && (
-                        <Link
-                          to={item.product_id ? `/product/${item.product_id}` : '/shop'}
-                          className="inline-flex items-center gap-1.5 rounded-pill bg-peach-light px-3 py-1.5 text-[11px] font-bold text-cocoa transition-colors hover:bg-peach focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
-                        >
-                          <Star className="h-3 w-3 text-forest" />
-                          <span>Write a Review</span>
-                        </Link>
+                      {/* Review Action for delivered items: shows "Reviewed · Edit" or "Write review" */}
+                      {isDelivered && item.product_id && (
+                        reviewsMap[item.product_id] ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedProduct({
+                                id: item.product_id!,
+                                name: item.product_name,
+                                existingReview: reviewsMap[item.product_id!],
+                              });
+                              setModalOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-pill bg-sage-light px-3 py-1.5 text-[11px] font-bold text-forest transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                          >
+                            <Check className="h-3 w-3 text-forest" />
+                            <span>Reviewed · Edit</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedProduct({
+                                id: item.product_id!,
+                                name: item.product_name,
+                                existingReview: null,
+                              });
+                              setModalOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-pill bg-peach-light px-3 py-1.5 text-[11px] font-bold text-cocoa transition-colors hover:bg-peach focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                          >
+                            <Star className="h-3 w-3 text-forest" />
+                            <span>Write review</span>
+                          </button>
+                        )
                       )}
                     </div>
                   </div>
@@ -239,6 +291,21 @@ export const CustomerOrderDetail: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* In-place Write/Edit Review Modal */}
+      {selectedProduct && (
+        <WriteReviewModal
+          isOpen={modalOpen}
+          onClose={() => {
+            setModalOpen(false);
+            setSelectedProduct(null);
+          }}
+          productId={selectedProduct.id}
+          productName={selectedProduct.name}
+          existingReview={selectedProduct.existingReview}
+          onSuccess={loadOrderReviews}
+        />
+      )}
     </>
   );
 };
