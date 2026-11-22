@@ -52,6 +52,9 @@ const AdminProductForm = React.lazy(() =>
 const AdminCategories = React.lazy(() =>
   import('@/admin/pages/AdminCategories').then((m) => ({ default: m.AdminCategories }))
 );
+const AdminReviews = React.lazy(() =>
+  import('@/admin/pages/AdminReviews').then((m) => ({ default: m.AdminReviews }))
+);
 const AdminOrders = React.lazy(() =>
   import('@/admin/pages/AdminOrders').then((m) => ({ default: m.AdminOrders }))
 );
@@ -154,6 +157,7 @@ const AppContent: React.FC = () => {
               <Route path="products/new" element={<AdminProductForm />} />
               <Route path="products/:id/edit" element={<AdminProductForm />} />
               <Route path="categories" element={<AdminCategories />} />
+              <Route path="reviews" element={<AdminReviews />} />
               <Route path="settings" element={<AdminSettings />} />
             </Route>
           </Route>

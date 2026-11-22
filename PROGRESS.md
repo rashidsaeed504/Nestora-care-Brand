@@ -4,7 +4,7 @@ Every agent: read `BRIEF.md` first, then this file. Update this file before you 
 
 ## Current phase
 
-Addendum Phase C complete (Ready for Phase D)
+Addendum Phase D complete (All Addendum 1 Phases Complete)
 
 ## Done
 
@@ -289,17 +289,43 @@ Addendum Phase C complete (Ready for Phase D)
   - Verified popup triggers only when `status = 'delivered'` and `review_prompt_seen_at is null`.
   - Verified popup dismissal calls `mark_review_prompt_seen`, setting `review_prompt_seen_at = now()` so subsequent checks return 0 rows.
 
+### Addendum Phase D: Admin reviews, orders account indicators & metrics
+- **Admin Reviews Management (`AdminReviews.tsx`, `/admin/reviews`)**:
+  - Dedicated moderation desk code-split with `React.lazy` under `AdminGuard`.
+  - Comprehensive filtering controls:
+    - Product filter dropdown (populated from `getAdminProducts`).
+    - Star rating filter (All, 5, 4, 3, 2, 1).
+    - Store visibility filter (All, Visible on Storefront, Hidden from Storefront).
+    - Live search input matching reviewer name, review title, review body, and product title.
+  - Review feed displaying product thumbnail in arch mask, reviewer name, "Verified Purchase" badge, star rating, timestamps, title, and body.
+  - Moderation actions:
+    - **Hide / Show toggle**: Updates `is_visible` via `setReviewVisibility()`. Hidden reviews immediately disappear from public product pages and from the `product_review_stats` view automatically.
+    - **Delete action**: Permanently removes review via `deleteAdminReview()` with confirmation modal dialog.
+  - Soft Cloud compliance: zero borders, zero gradients, zero static shadows. Solid `bg-sand`, `bg-cream`, and pill buttons.
+- **Admin Orders List & Detail Enhancements (`AdminOrders.tsx`)**:
+  - Added customer account indicator (`Customer Account` vs `Guest Checkout`) pill badges in orders list items and detail headers based on `user_id`.
+  - Added dedicated Status Timestamps card displaying exact timeline times: `Placed`, `Confirmed` (`confirmed_at`), `Out for Delivery` (`out_for_delivery_at`), and `Delivered` / `Cancelled` (`delivered_at` / `cancelled_at`).
+- **Admin Dashboard KPI (`AdminDashboard.tsx`, `adminApi.ts`)**:
+  - Added "New Reviews (7d)" metric card querying count of reviews submitted in the past 7 days (`gte('created_at', sevenDaysAgoIso)`).
+  - Upgraded metrics grid to a responsive 4-card layout on desktop and tablet.
+- **Admin Navigation (`AdminLayout.tsx`)**:
+  - Added "Reviews" navigation item with `Star` icon in desktop sidebar and mobile navigation drawer.
+- **Security Verification (RLS Audit & Security Suite)**:
+  - Verified `is_admin()` returns false for unprivileged users.
+  - Verified non-admin signed-in customers CANNOT hide reviews: direct `UPDATE` on `public.reviews` is blocked by RLS (0 rows affected; no customer update policy exists).
+  - Verified non-admin signed-in customers CANNOT delete reviews belonging to other users: `customer deletes own review` policy strictly restricts deletion to `user_id = auth.uid()`.
+  - Verified hidden reviews (`is_visible: false`) are inaccessible to non-admins (`public reads visible reviews` requires `is_visible`).
+
 ## In progress
 
-- (nothing - Phase C complete)
+- (nothing - all Addendum 1 phases complete)
 
 ## Next
 
-- **Addendum Phase D: Admin reviews (section 6)**
-  - Reviews management page (`/admin/reviews`) with product, rating, and visibility filters, search text, and Hide/Show/Delete actions.
-  - Admin orders list and detail: customer account vs guest indicators and timeline timestamps.
-  - Admin dashboard KPI: new reviews count (last 7 days).
-  - Security verification: non-admin signed-in customer cannot hide or delete reviews.
+- **Production readiness & deployment**:
+  - Owner to execute `supabase/seed.sql` in Supabase SQL Editor if sample products are desired in database.
+  - Owner to ensure "Confirm email: OFF" is set in Supabase Auth settings until custom SMTP provider is added.
+  - Build verified and ready for production deployment.
 
 ## Questions for the owner
 
@@ -313,64 +339,36 @@ Addendum Phase C complete (Ready for Phase D)
    npm run dev
    ```
    Open `http://localhost:5173`.
-2. **Test Customer Accounts (Phase A)**:
-   - Navigate to `/signup`: create an account with Name, Email, Password, and optional mobile number.
-   - Verify profile automatically saved to `customer_profiles` table.
-   - Navigate to `/account`: test editing address, area, and phone number, and test "Save Profile Details".
-   - Test `/login`: log in with customer credentials and verify redirect back to requested page.
-   - Test `/forgot-password`: enter email and verify reset link confirmation.
-   - Test `/checkout`: verify name, phone, area, and address prefill automatically when signed in, and verify "Save these delivery details to my profile" checkbox.
-   - When logged out, visit `/checkout` and verify soft guest prompt ("Sign in to track this order...").
-3. **Test Customer Order History & Tracking (Phase B)**:
-   - Sign in as a customer and navigate to `/account`.
-   - If an active order exists, verify the "Current Order" card appears at the top with status badge, item count, and link to track.
-   - Navigate to `/account/orders`: verify list of past orders paginated at 10 per page with order number, date, status, total, and item count.
-   - Click "View Details" on an order or visit `/account/orders/:orderNumber`:
-     - Verify visual status timeline stepper (`Placed → Confirmed → Out for delivery → Delivered`).
-     - Verify itemized list, delivery address, and COD payment method.
-     - For delivered items, verify "Write a review" button is present.
-     - Verify "Need help with this order? Chat on WhatsApp" button pre-fills the message with the order number.
-4. **Test Reviews & Delivery Popup (Phase C)**:
-   - **Gating for non-purchased customers**:
-     - Navigate to any product page (e.g. `/product/diaper-rash-cream`).
-     - If logged out, observe "Sign in to review products you have received" banner with button to login.
-     - If logged in as a customer without a delivered order of this product, observe "Verified Purchase Policy: Only customers who received this product can review it."
-     - Verify that calling `submit_review` without a delivered order is rejected with `not_purchased` error.
-   - **Delivered Order Review Flow**:
-     - Once an order containing the product is marked `delivered` by admin, visit the product page: observe active review form.
-     - Submit a star rating (1-5), optional title, and optional comment: observe immediate submission and update to review list and rating summary.
-     - If the customer already reviewed, observe form pre-fills with previous rating and says "Update Review".
-   - **Global Post-Delivery Popup**:
-     - When an authenticated customer has an order delivered in the last 30 days that has not yet been reviewed or dismissed, observe the popup automatically appears on app load or window focus ("Your order #<number> was delivered. How were the products?").
-     - Verify each product in the order displays an arch image, name, 1-5 star picker, and optional comment.
-     - Test dismissal: click "Maybe later", "X", or press Escape. Verify the popup closes, calls `mark_review_prompt_seen`, and **does not reappear** on page refresh, window focus, or app load.
-     - Verify popup is never rendered on `/admin/*` or `/checkout`.
-5. **Test Order Tracking for Guests**:
-   - Navigate to `/track-order`.
-   - Enter phone and order number to check order progress via `track_order` RPC.
-6. **Test Storefront & Catalog**:
-   - Go to `/shop`. Type in the search box (e.g. "wash", "diaper", "butter") and observe instant live filtering.
-   - Click category pills ("Mother care", "Baby care") to test filtering.
-   - Observe star ratings and review counts on product cards when `rating_count > 0`.
-7. **Test Full Cart & Drawer**:
-   - Click "Add to cart" on any product.
-   - Click the header cart button: adjust quantity with `+` / `-`, or remove an item.
-   - Click "View Full Basket" or navigate to `/cart`: observe full basket summary, delivery fee calculation, and free delivery threshold.
-8. **Test Admin Portal Authentication & Guard**:
-   - Navigate to `/admin`: verify redirection to `/admin/login`.
-   - Log in with valid admin credentials.
-   - Verify dashboard, catalog, orders desk with status controls, printable delivery slip, and store settings.
-9. **Verify RLS Security & Isolation**:
-   - Each customer sees only their own orders at `/account/orders` and `/account/orders/:orderNumber`.
-   - Direct query to another customer's order ID returns 0 rows.
-   - Sub-query to order items of another customer's order returns 0 rows.
-   - Anon queries to `orders` and `order_items` return empty results.
-   - Anon queries to `submit_review` and `pending_review_items` are denied.
-10. **Verify Lint & Production Build**:
-    ```bash
-    npm run lint
-    npm run build
-    ```
+2. **Test Admin Reviews & Moderation (Phase D)**:
+   - Navigate to `/admin/login` and sign in with admin credentials.
+   - On the Admin Dashboard, observe the new **"New Reviews (7d)"** metric card.
+   - Click "Reviews" in the sidebar navigation (or go to `/admin/reviews`).
+   - Observe review feed with product thumbnails, reviewer names, star ratings, and titles.
+   - Test filters:
+     - Filter by product dropdown.
+     - Filter by rating (5, 4, 3, 2, 1 stars).
+     - Filter by visibility (Visible on Storefront vs Hidden from Storefront).
+     - Test live search box.
+   - Test moderation actions:
+     - Click "Hide": verify review status changes to "Hidden from Store" and review disappears from public product page and rating stats.
+     - Click "Show": verify review status changes back to "Visible on Store" and reappears on storefront.
+     - Click "Delete": verify confirmation modal appears, and clicking "Delete Review" permanently removes it.
+3. **Test Admin Orders Account & Timestamps (Phase D)**:
+   - Go to `/admin/orders`.
+   - In the orders list, observe the "Account" or "Guest" pill badge on each order.
+   - Select an order to view details:
+     - Observe the "Customer Account" or "Guest Checkout" badge in the header.
+     - In the Status Timestamps card, observe timestamps for Placed, Confirmed, Out for Delivery, and Delivered/Cancelled.
+4. **Verify Security (Non-Admin Customer Reviews Security)**:
+   - As a non-admin signed-in customer:
+     - Direct SQL/RPC update `update reviews set is_visible = false` is blocked by RLS (0 rows updated).
+     - Direct SQL delete `delete from reviews where user_id != auth.uid()` is blocked by RLS (0 rows deleted).
+     - Querying `reviews` only returns rows where `is_visible = true` (or the customer's own review). Hidden reviews cannot be read by non-admins.
+5. **Verify Lint & Production Build**:
+   ```bash
+   npm run lint
+   npm run build
+   ```
 
 ## Handoff log
 
@@ -386,3 +384,4 @@ Addendum Phase C complete (Ready for Phase D)
 | 2026-11-22 | Antigravity | Addendum Phase A: Customer accounts (/signup, /login, /forgot-password, /reset-password, /account), customer_profiles sync, checkout prefill & profile save, guest prompts, and navbar integration | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Addendum Phase B: Order history (/account/orders), order detail (/account/orders/:orderNumber) with visual timeline stepper, active order card on /account, Supabase Realtime + focus refetching + 30s polling fallback, and two-customer isolation verification | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Addendum Phase C: Reviews & delivery popup (sections 4 & 5). StarRating, ReviewCard, ProductReviewsSection with purchase gating (has_purchased), ReviewForm (submit_review), product_review_stats on cards, and DeliveryReviewPromptModal with dismissal tracking (mark_review_prompt_seen) | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
+| 2026-11-22 | Antigravity | Addendum Phase D: Admin reviews management (/admin/reviews) with product, rating, and visibility filters, search, Hide/Show/Delete actions, orders account indicators, timeline timestamps card, dashboard 7d reviews KPI, and non-admin RLS security verification | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |

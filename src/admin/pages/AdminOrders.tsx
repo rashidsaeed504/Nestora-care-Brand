@@ -207,11 +207,20 @@ export const AdminOrders: React.FC = () => {
                     }`}
                   >
                     <div className="min-w-0 pr-3">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-heading text-sm font-bold text-cocoa">
                           Order #{order.order_number}
                         </span>
                         {getStatusBadge(order.status)}
+                        {order.user_id ? (
+                          <span className="rounded-pill bg-sage-light px-2 py-0.5 text-[10px] font-bold text-forest">
+                            Account
+                          </span>
+                        ) : (
+                          <span className="rounded-pill bg-sand px-2 py-0.5 text-[10px] font-bold text-cocoa/70">
+                            Guest
+                          </span>
+                        )}
                       </div>
                       <p className="mt-1 truncate text-xs font-medium text-cocoa/75">
                         {order.customer_name} • {formatPhoneDisplay(order.phone)}
@@ -254,9 +263,20 @@ export const AdminOrders: React.FC = () => {
               {/* Header */}
               <div className="flex items-start justify-between">
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-cocoa/60">
-                    Order Details
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-cocoa/60">
+                      Order Details
+                    </span>
+                    {selectedOrder.user_id ? (
+                      <span className="rounded-pill bg-sage-light px-2.5 py-0.5 text-[10px] font-bold text-forest">
+                        Customer Account
+                      </span>
+                    ) : (
+                      <span className="rounded-pill bg-sand px-2.5 py-0.5 text-[10px] font-bold text-cocoa/70">
+                        Guest Checkout
+                      </span>
+                    )}
+                  </div>
                   <h2 className="font-heading text-2xl font-black text-forest">
                     Order #{selectedOrder.order_number}
                   </h2>
@@ -265,6 +285,66 @@ export const AdminOrders: React.FC = () => {
                   </p>
                 </div>
                 {getStatusBadge(selectedOrder.status)}
+              </div>
+
+              {/* Status Timestamps */}
+              <div className="rounded-3xl bg-cream p-4 text-xs text-cocoa">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-cocoa/70">
+                  Status Timestamps
+                </span>
+                <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
+                  <div>
+                    <span className="text-cocoa/60">Placed:</span>{' '}
+                    <span className="font-semibold">
+                      {new Date(selectedOrder.created_at).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-cocoa/60">Confirmed:</span>{' '}
+                    <span className="font-semibold">
+                      {selectedOrder.confirmed_at
+                        ? new Date(selectedOrder.confirmed_at).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : '—'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-cocoa/60">Out for Delivery:</span>{' '}
+                    <span className="font-semibold">
+                      {selectedOrder.out_for_delivery_at
+                        ? new Date(selectedOrder.out_for_delivery_at).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : '—'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-cocoa/60">
+                      {selectedOrder.status === 'cancelled' ? 'Cancelled:' : 'Delivered:'}
+                    </span>{' '}
+                    <span className="font-semibold">
+                      {selectedOrder.status === 'cancelled'
+                        ? selectedOrder.cancelled_at
+                          ? new Date(selectedOrder.cancelled_at).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                          : '—'
+                        : selectedOrder.delivered_at
+                        ? new Date(selectedOrder.delivered_at).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : '—'}
+                    </span>
+                  </div>
+                </div>
               </div>
 
               {/* Status Flow Transitions */}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, AlertTriangle, ArrowRight, TrendingUp, Plus } from 'lucide-react';
+import { Clock, AlertTriangle, ArrowRight, TrendingUp, Plus, Star } from 'lucide-react';
 import { formatPKR, formatPhoneDisplay } from '@/lib/format';
 import { getDashboardStats, type DashboardStats } from '@/admin/lib/adminApi';
 import { Button } from '@/components/ui/Button';
@@ -28,7 +28,8 @@ export const AdminDashboard: React.FC = () => {
     return (
       <div className="animate-pulse space-y-6">
         <div className="h-10 w-48 rounded-2xl bg-sand/60" />
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="h-36 rounded-4xl bg-sand/60" />
           <div className="h-36 rounded-4xl bg-sand/60" />
           <div className="h-36 rounded-4xl bg-sand/60" />
           <div className="h-36 rounded-4xl bg-sand/60" />
@@ -69,7 +70,7 @@ export const AdminDashboard: React.FC = () => {
       </div>
 
       {/* Metric Cards (Soft Cloud styling: solid color blocks, zero borders, zero gradients) */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {/* Card 1: Today's Orders */}
         <div className="flex flex-col justify-between rounded-4xl bg-sand p-6">
           <div className="flex items-center justify-between">
@@ -110,7 +111,30 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Card 3: Low-Stock Products */}
+        {/* Card 3: New Reviews (7d) */}
+        <Link
+          to="/admin/reviews"
+          className="flex flex-col justify-between rounded-4xl bg-peach-light/60 p-6 transition-transform hover:-translate-y-1"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-cocoa/70">
+              New Reviews (7d)
+            </span>
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-cream text-forest">
+              <Star className="h-5 w-5 fill-forest text-forest" />
+            </div>
+          </div>
+          <div className="mt-4">
+            <div className="font-heading text-3xl font-black text-forest">
+              {stats?.newReviewsCount || 0}
+            </div>
+            <p className="mt-1 text-xs font-semibold text-cocoa/75">
+              Customer feedback this week
+            </p>
+          </div>
+        </Link>
+
+        {/* Card 4: Low-Stock Products */}
         <div className="flex flex-col justify-between rounded-4xl bg-sage-light p-6">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-cocoa/70">
@@ -125,7 +149,7 @@ export const AdminDashboard: React.FC = () => {
               {stats?.lowStockProducts.length || 0}
             </div>
             <p className="mt-1 text-xs font-semibold text-cocoa/75">
-              Essentials with $\le 5$ units remaining
+              Essentials with &le; 5 units remaining
             </p>
           </div>
         </div>

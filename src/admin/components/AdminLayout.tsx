@@ -11,6 +11,7 @@ import {
   Menu,
   X,
   ShieldCheck,
+  Star,
 } from 'lucide-react';
 import { brand } from '@/config/brand';
 import { useAdminAuth } from '@/admin/lib/useAdminAuth';
@@ -26,6 +27,7 @@ export const AdminLayout: React.FC = () => {
     { path: '/admin/orders', label: 'Orders', icon: ShoppingBag },
     { path: '/admin/products', label: 'Products', icon: Package },
     { path: '/admin/categories', label: 'Categories', icon: Layers },
+    { path: '/admin/reviews', label: 'Reviews', icon: Star },
     { path: '/admin/settings', label: 'Store Settings', icon: Settings },
   ];
 

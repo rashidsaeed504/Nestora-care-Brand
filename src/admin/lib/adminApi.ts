@@ -9,6 +9,7 @@ import type {
   OrderRow,
   OrderItemRow,
   OrderStatus,
+  ReviewRow,
 } from '@/types/database';
 
 export interface OrderWithItems extends OrderRow {
@@ -21,6 +22,7 @@ export interface DashboardStats {
   pendingOrdersCount: number;
   lowStockProducts: ProductRow[];
   recentOrders: OrderRow[];
+  newReviewsCount: number;
 }
 
 // -------------------------------------------------------------------------
@@ -144,12 +146,21 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     .order('stock', { ascending: true })
     .limit(10);
 
+  // 3. New Reviews in last 7 days
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  const { count: newReviewsCount } = await supabase
+    .from('reviews')
+    .select('*', { count: 'exact', head: true })
+    .gte('created_at', sevenDaysAgo.toISOString());
+
   return {
     todayOrdersCount,
     todayRevenue,
     pendingOrdersCount,
     lowStockProducts: lowStock || [],
     recentOrders,
+    newReviewsCount: newReviewsCount || 0,
   };
 }
 
@@ -372,4 +383,79 @@ export async function updateAdminSettings(settings: {
 
   if (error) throw new Error(error.message);
   return data;
+}
+
+// -------------------------------------------------------------------------
+// 7. Reviews Management
+// -------------------------------------------------------------------------
+
+export interface AdminReviewWithProduct extends ReviewRow {
+  product?: {
+    id: string;
+    name: string;
+    slug: string;
+    images: string[];
+  } | null;
+}
+
+export interface AdminReviewsFilter {
+  productId?: string;
+  rating?: number;
+  isVisible?: boolean;
+  search?: string;
+}
+
+export async function getAdminReviews(
+  filter?: AdminReviewsFilter
+): Promise<AdminReviewWithProduct[]> {
+  let query = supabase
+    .from('reviews')
+    .select('*, product:products(id, name, slug, images)')
+    .order('created_at', { ascending: false });
+
+  if (filter?.productId) {
+    query = query.eq('product_id', filter.productId);
+  }
+  if (filter?.rating && filter.rating > 0) {
+    query = query.eq('rating', filter.rating);
+  }
+  if (filter?.isVisible !== undefined) {
+    query = query.eq('is_visible', filter.isVisible);
+  }
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+
+  const reviews = (data || []) as unknown as AdminReviewWithProduct[];
+
+  if (filter?.search && filter.search.trim()) {
+    const term = filter.search.toLowerCase().trim();
+    return reviews.filter(
+      (r) =>
+        r.reviewer_name.toLowerCase().includes(term) ||
+        (r.title && r.title.toLowerCase().includes(term)) ||
+        (r.body && r.body.toLowerCase().includes(term)) ||
+        (r.product?.name && r.product.name.toLowerCase().includes(term))
+    );
+  }
+
+  return reviews;
+}
+
+export async function setReviewVisibility(reviewId: string, isVisible: boolean): Promise<void> {
+  const { error } = await supabase
+    .from('reviews')
+    .update({ is_visible: isVisible })
+    .eq('id', reviewId);
+
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteAdminReview(reviewId: string): Promise<void> {
+  const { error } = await supabase
+    .from('reviews')
+    .delete()
+    .eq('id', reviewId);
+
+  if (error) throw new Error(error.message);
 }
