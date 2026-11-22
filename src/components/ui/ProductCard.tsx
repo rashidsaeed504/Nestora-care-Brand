@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShoppingBag, Check } from 'lucide-react';
+import { ShoppingBag, Check, Star } from 'lucide-react';
 import { formatPKR } from '@/lib/format';
 import { useCartStore } from '@/store/cart';
 import { copy } from '@/config/copy';
@@ -16,6 +16,8 @@ export interface ProductCardProps {
   categoryName?: string;
   badge?: string;
   stock?: number;
+  ratingAvg?: number | null;
+  ratingCount?: number;
   className?: string;
 }
 
@@ -29,6 +31,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   categoryName,
   badge,
   stock = 10,
+  ratingAvg,
+  ratingCount = 0,
   className = '',
 }) => {
   const [justAdded, setJustAdded] = useState(false);
@@ -101,6 +105,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               {name}
             </Link>
           </h3>
+
+          {ratingCount > 0 && (
+            <div className="mt-1.5 flex items-center gap-1.5 text-xs">
+              <Star className="h-3.5 w-3.5 fill-forest text-forest" />
+              <span className="font-bold text-forest">
+                {ratingAvg ? Number(ratingAvg).toFixed(1) : '5.0'}
+              </span>
+              <span className="text-cocoa/60">({ratingCount})</span>
+            </div>
+          )}
         </div>
 
         {/* Price & Add to Cart Pill Button */}

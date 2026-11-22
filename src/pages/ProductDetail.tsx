@@ -9,6 +9,7 @@ import { useCartStore } from '@/store/cart';
 import { Button } from '@/components/ui/Button';
 import { Pill } from '@/components/ui/Pill';
 import { SEOHead } from '@/components/seo/SEOHead';
+import { ProductReviewsSection } from '@/components/reviews/ProductReviewsSection';
 
 export const ProductDetail: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -236,6 +237,13 @@ export const ProductDetail: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Customer Reviews Section */}
+        <ProductReviewsSection
+          productId={product.id}
+          productName={product.name}
+          productSlug={product.slug}
+        />
       </div>
     </div>
   );

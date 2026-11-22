@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   ArrowRight,
   Sparkles,
@@ -12,6 +12,7 @@ import {
 import { brand } from '@/config/brand';
 import { copy } from '@/config/copy';
 import { useCategories, useProducts, useSettings } from '@/hooks/useData';
+import { useReviewStats } from '@/hooks/useReviewStats';
 import { Button } from '@/components/ui/Button';
 import { Pill } from '@/components/ui/Pill';
 import { ArchTile } from '@/components/ui/ArchTile';
@@ -28,6 +29,9 @@ export const Home: React.FC = () => {
     limit: 6,
   });
   const { settings } = useSettings();
+
+  const productIds = useMemo(() => featuredProducts.map((p) => p.id), [featuredProducts]);
+  const { statsMap } = useReviewStats(productIds);
 
   const whatsAppNumber = settings?.whatsapp_number || brand.contact.defaultWhatsApp;
   const whatsAppLink = buildWhatsAppLink(
@@ -222,6 +226,8 @@ export const Home: React.FC = () => {
                   categoryName={product.category?.name}
                   badge={product.is_featured ? 'Featured' : undefined}
                   stock={product.stock}
+                  ratingAvg={statsMap[product.id]?.rating_avg}
+                  ratingCount={statsMap[product.id]?.rating_count}
                 />
               ))}
             </div>

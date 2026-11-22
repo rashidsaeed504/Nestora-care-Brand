@@ -28,6 +28,7 @@ import { CustomerAuthProvider } from '@/context/CustomerAuthContext';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { OfflineBanner } from '@/components/common/OfflineBanner';
 import { FloatingWhatsApp } from '@/components/ui/FloatingWhatsApp';
+import { DeliveryReviewPromptModal } from '@/components/reviews/DeliveryReviewPromptModal';
 
 // Code-split admin bundle so it does not weigh down storefront mobile 4G users
 const AdminGuard = React.lazy(() =>
@@ -84,6 +85,7 @@ const ScrollToTop: React.FC = () => {
 const AppContent: React.FC = () => {
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith('/admin');
+  const isCheckoutRoute = location.pathname.startsWith('/checkout');
 
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -174,6 +176,9 @@ const AppContent: React.FC = () => {
 
       {/* Floating WhatsApp Quick Action Button */}
       {!isAdminRoute && <FloatingWhatsApp />}
+
+      {/* Global Post-Delivery Review Popup for Authenticated Customers */}
+      {!isAdminRoute && !isCheckoutRoute && <DeliveryReviewPromptModal />}
 
       {/* Offline Network Notification */}
       <OfflineBanner />

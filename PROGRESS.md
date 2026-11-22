@@ -4,7 +4,7 @@ Every agent: read `BRIEF.md` first, then this file. Update this file before you 
 
 ## Current phase
 
-Addendum Phase B complete (Ready for Phase C)
+Addendum Phase C complete (Ready for Phase D)
 
 ## Done
 
@@ -250,17 +250,56 @@ Addendum Phase B complete (Ready for Phase C)
     - Unauthenticated (guest) queries directly against `orders` and `order_items` return `[]` (RLS blocked). Guests track orders exclusively via the `track_order(p_order_number, p_phone)` RPC.
     - Realtime channel filters by user ID, ensuring foreign status updates are never pushed to another customer's client.
 
+### Addendum Phase C: Reviews and the delivery popup
+- **Data Layer & Types (`src/types/database.ts`, `src/lib/reviews.ts`)**:
+  - Full TypeScript types for `reviews` table, `product_review_stats` view, and RPCs `has_purchased`, `submit_review`, `pending_review_items`, and `mark_review_prompt_seen`.
+  - Queries strictly select explicit columns (`id, product_id, rating, title, body, reviewer_name, created_at`), never `select *`.
+  - Frontend error mapping (`mapReviewError`) converts database exceptions (`not_authenticated`, `not_purchased`, `invalid_rating`) to clean, friendly text.
+- **Accessible Star Rating Component (`StarRating.tsx`)**:
+  - Supports display mode (fractional or rounded) and interactive picker mode (1 to 5 stars).
+  - Keyboard accessible (`ArrowLeft`, `ArrowRight`, `ArrowUp`, `ArrowDown`, `Enter`, `Space`) with `role="radiogroup"` and ARIA labels.
+  - Palette compliance: flat shapes in `forest` for filled, `sand`/`cocoa/20` for empty. Zero borders, zero gradients.
+- **Review Card & Listing (`ReviewCard.tsx`, `ProductReviewsSection.tsx`)**:
+  - Displays reviewer name exactly as stored in database (`reviewer_name`, e.g. "Ayesha K.").
+  - Small "Verified purchase" pill badge (`bg-sage-light text-forest text-xs font-bold`).
+  - Star rating, formatted date, optional title, and optional review text.
+  - Paginated review list with "Show more reviews" button.
+- **Product Page Review Gating & Form (`ReviewForm.tsx`, `ProductDetail.tsx`)**:
+  - Rating summary card displaying average rating from `product_review_stats` view and total verified reviews count.
+  - Triple-gated review submission form:
+    - Signed out: Soft prompt "Sign in to review products you have received" linking to `/login?from=/product/:slug#reviews`.
+    - Signed in, not purchased: Policy notice "Only customers who received this product can review it."
+    - Signed in, verified delivery: Active review form with 1-5 star picker, optional title (max 100), and optional body (max 1000).
+    - If customer previously reviewed: Prefills rating, title, and body with "Update Review" action.
+- **Storefront & Catalog Ratings Integration (`ProductCard.tsx`, `Shop.tsx`, `CategoryPage.tsx`, `Home.tsx`)**:
+  - Single-query batch fetching via `useReviewStats(productIds)` against `product_review_stats` view.
+  - Displays average stars and count on product cards across Home, Shop, and Category pages when `rating_count > 0`.
+- **Global Post-Delivery Review Popup (`DeliveryReviewPromptModal.tsx`, `useDeliveryReviewPrompt.ts`, `App.tsx`)**:
+  - Mounted globally in storefront shell (`never in /admin, never during checkout`) for authenticated customers.
+  - Triggered on app load after sign-in, on window focus, and on Realtime `UPDATE` events on `orders` where `status = 'delivered'`.
+  - Calls `pending_review_items()` and groups delivered items by order, presenting the most recent delivered order.
+  - Prompts: "Your order #<number> was delivered. How were the products?" with arch-masked image, name, 1-5 star picker, and optional comment.
+  - "Submit Feedback": submits ratings via `submit_review`, displays thank-you confirmation, and calls `mark_review_prompt_seen(orderId)`.
+  - "Maybe later", "X" button, or Esc: calls `mark_review_prompt_seen(orderId)` so the popup is never shown again for this order.
+  - Accessibility: focus trap, Esc dismissal, focus restore on close, `aria-modal="true"`.
+- **Security & Phase C Verification (Automated Test Suite)**:
+  - Verified customer without delivered order cannot review (`has_purchased` returns false; `submit_review` throws `not_purchased`).
+  - Verified unauthenticated visitors cannot call `submit_review` or `pending_review_items` (Postgres permissions revoked).
+  - Verified direct INSERT on `reviews` table is rejected by RLS (reviews can only be submitted via `submit_review`).
+  - Verified popup triggers only when `status = 'delivered'` and `review_prompt_seen_at is null`.
+  - Verified popup dismissal calls `mark_review_prompt_seen`, setting `review_prompt_seen_at = now()` so subsequent checks return 0 rows.
+
 ## In progress
 
-- (nothing - Phase B complete)
+- (nothing - Phase C complete)
 
 ## Next
 
-- **Addendum Phase C: Reviews and the delivery popup (sections 4 and 5)**
-  - Product page review list and rating summary (`product_review_stats`).
-  - Review submission form guarded by `has_purchased(product_id)`.
-  - Global post-delivery review popup mounted in storefront shell for delivered orders (`pending_review_items()`, `mark_review_prompt_seen()`).
-  - Star ratings and verified purchase badges adhering to Soft Cloud design rules.
+- **Addendum Phase D: Admin reviews (section 6)**
+  - Reviews management page (`/admin/reviews`) with product, rating, and visibility filters, search text, and Hide/Show/Delete actions.
+  - Admin orders list and detail: customer account vs guest indicators and timeline timestamps.
+  - Admin dashboard KPI: new reviews count (last 7 days).
+  - Security verification: non-admin signed-in customer cannot hide or delete reviews.
 
 ## Questions for the owner
 
@@ -291,30 +330,47 @@ Addendum Phase B complete (Ready for Phase C)
      - Verify itemized list, delivery address, and COD payment method.
      - For delivered items, verify "Write a review" button is present.
      - Verify "Need help with this order? Chat on WhatsApp" button pre-fills the message with the order number.
-4. **Test Order Tracking for Guests**:
+4. **Test Reviews & Delivery Popup (Phase C)**:
+   - **Gating for non-purchased customers**:
+     - Navigate to any product page (e.g. `/product/diaper-rash-cream`).
+     - If logged out, observe "Sign in to review products you have received" banner with button to login.
+     - If logged in as a customer without a delivered order of this product, observe "Verified Purchase Policy: Only customers who received this product can review it."
+     - Verify that calling `submit_review` without a delivered order is rejected with `not_purchased` error.
+   - **Delivered Order Review Flow**:
+     - Once an order containing the product is marked `delivered` by admin, visit the product page: observe active review form.
+     - Submit a star rating (1-5), optional title, and optional comment: observe immediate submission and update to review list and rating summary.
+     - If the customer already reviewed, observe form pre-fills with previous rating and says "Update Review".
+   - **Global Post-Delivery Popup**:
+     - When an authenticated customer has an order delivered in the last 30 days that has not yet been reviewed or dismissed, observe the popup automatically appears on app load or window focus ("Your order #<number> was delivered. How were the products?").
+     - Verify each product in the order displays an arch image, name, 1-5 star picker, and optional comment.
+     - Test dismissal: click "Maybe later", "X", or press Escape. Verify the popup closes, calls `mark_review_prompt_seen`, and **does not reappear** on page refresh, window focus, or app load.
+     - Verify popup is never rendered on `/admin/*` or `/checkout`.
+5. **Test Order Tracking for Guests**:
    - Navigate to `/track-order`.
    - Enter phone and order number to check order progress via `track_order` RPC.
-5. **Test Storefront & Catalog**:
+6. **Test Storefront & Catalog**:
    - Go to `/shop`. Type in the search box (e.g. "wash", "diaper", "butter") and observe instant live filtering.
    - Click category pills ("Mother care", "Baby care") to test filtering.
-6. **Test Full Cart & Drawer**:
+   - Observe star ratings and review counts on product cards when `rating_count > 0`.
+7. **Test Full Cart & Drawer**:
    - Click "Add to cart" on any product.
    - Click the header cart button: adjust quantity with `+` / `-`, or remove an item.
    - Click "View Full Basket" or navigate to `/cart`: observe full basket summary, delivery fee calculation, and free delivery threshold.
-7. **Test Admin Portal Authentication & Guard**:
+8. **Test Admin Portal Authentication & Guard**:
    - Navigate to `/admin`: verify redirection to `/admin/login`.
    - Log in with valid admin credentials.
    - Verify dashboard, catalog, orders desk with status controls, printable delivery slip, and store settings.
-8. **Verify RLS Security & Two-Customer Isolation**:
+9. **Verify RLS Security & Isolation**:
    - Each customer sees only their own orders at `/account/orders` and `/account/orders/:orderNumber`.
    - Direct query to another customer's order ID returns 0 rows.
    - Sub-query to order items of another customer's order returns 0 rows.
    - Anon queries to `orders` and `order_items` return empty results.
-9. **Verify Lint & Production Build**:
-   ```bash
-   npm run lint
-   npm run build
-   ```
+   - Anon queries to `submit_review` and `pending_review_items` are denied.
+10. **Verify Lint & Production Build**:
+    ```bash
+    npm run lint
+    npm run build
+    ```
 
 ## Handoff log
 
@@ -329,3 +385,4 @@ Addendum Phase B complete (Ready for Phase C)
 | 2026-11-22 | Antigravity | Addendum Quick Fix: Removed 'Public sign-ups are disabled' from admin login, mapped email_provider_disabled error, enforced signed-in non-admin signout with 'This account is not an admin' message | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Addendum Phase A: Customer accounts (/signup, /login, /forgot-password, /reset-password, /account), customer_profiles sync, checkout prefill & profile save, guest prompts, and navbar integration | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Addendum Phase B: Order history (/account/orders), order detail (/account/orders/:orderNumber) with visual timeline stepper, active order card on /account, Supabase Realtime + focus refetching + 30s polling fallback, and two-customer isolation verification | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
+| 2026-11-22 | Antigravity | Addendum Phase C: Reviews & delivery popup (sections 4 & 5). StarRating, ReviewCard, ProductReviewsSection with purchase gating (has_purchased), ReviewForm (submit_review), product_review_stats on cards, and DeliveryReviewPromptModal with dismissal tracking (mark_review_prompt_seen) | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useCategories, useProducts } from '@/hooks/useData';
+import { useReviewStats } from '@/hooks/useReviewStats';
 import { ProductCard } from '@/components/ui/ProductCard';
 import { Button } from '@/components/ui/Button';
 import { copy } from '@/config/copy';
@@ -16,6 +17,9 @@ export const CategoryPage: React.FC = () => {
 
   const category = categories.find((c) => c.slug === slug);
   const categoryTitle = category ? category.name : 'Care Products';
+
+  const productIds = useMemo(() => products.map((p) => p.id), [products]);
+  const { statsMap } = useReviewStats(productIds);
 
   return (
     <div className="bg-cream py-10 md:py-16">
@@ -71,6 +75,8 @@ export const CategoryPage: React.FC = () => {
                 categoryName={product.category?.name || category?.name}
                 badge={product.is_featured ? 'Featured' : undefined}
                 stock={product.stock}
+                ratingAvg={statsMap[product.id]?.rating_avg}
+                ratingCount={statsMap[product.id]?.rating_count}
               />
             ))}
           </div>

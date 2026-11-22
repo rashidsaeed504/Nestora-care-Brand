@@ -261,8 +261,59 @@ export interface Database {
         };
         Relationships: [];
       };
+      reviews: {
+        Row: {
+          id: string;
+          product_id: string;
+          user_id: string;
+          order_id: string | null;
+          rating: number;
+          title: string | null;
+          body: string | null;
+          reviewer_name: string;
+          is_visible: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          product_id: string;
+          user_id?: string;
+          order_id?: string | null;
+          rating: number;
+          title?: string | null;
+          body?: string | null;
+          reviewer_name?: string;
+          is_visible?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          product_id?: string;
+          user_id?: string;
+          order_id?: string | null;
+          rating?: number;
+          title?: string | null;
+          body?: string | null;
+          reviewer_name?: string;
+          is_visible?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
-    Views: Record<string, never>;
+    Views: {
+      product_review_stats: {
+        Row: {
+          product_id: string;
+          rating_avg: number | null;
+          rating_count: number;
+        };
+        Relationships: [];
+      };
+    };
     Functions: {
       is_admin: {
         Args: Record<string, never>;
@@ -295,6 +346,39 @@ export interface Database {
           o_created_at: string;
         }[];
       };
+      has_purchased: {
+        Args: {
+          p_product_id: string;
+        };
+        Returns: boolean;
+      };
+      submit_review: {
+        Args: {
+          p_product_id: string;
+          p_rating: number;
+          p_title: string | null;
+          p_body: string | null;
+        };
+        Returns: string;
+      };
+      pending_review_items: {
+        Args: Record<string, never>;
+        Returns: {
+          r_order_id: string;
+          r_order_number: number;
+          r_product_id: string;
+          r_product_name: string;
+          r_product_slug: string;
+          r_image: string | null;
+          r_delivered_at: string;
+        }[];
+      };
+      mark_review_prompt_seen: {
+        Args: {
+          p_order_id: string;
+        };
+        Returns: void;
+      };
     };
   };
 }
@@ -309,6 +393,22 @@ export type CustomerProfileRow = Database['public']['Tables']['customer_profiles
 export type CustomerProfileUpdate = Database['public']['Tables']['customer_profiles']['Update'];
 export type OrderRow = Database['public']['Tables']['orders']['Row'];
 export type OrderItemRow = Database['public']['Tables']['order_items']['Row'];
+export type ReviewRow = Database['public']['Tables']['reviews']['Row'];
+export type ReviewInsert = Database['public']['Tables']['reviews']['Insert'];
+export type ReviewUpdate = Database['public']['Tables']['reviews']['Update'];
+export type ProductReviewStatsRow = Database['public']['Views']['product_review_stats']['Row'];
+export type PendingReviewItem = Database['public']['Functions']['pending_review_items']['Returns'][number];
+
+// Explicit columns selected for public reviews
+export interface PublicReview {
+  id: string;
+  product_id: string;
+  rating: number;
+  title: string | null;
+  body: string | null;
+  reviewer_name: string;
+  created_at: string;
+}
 
 // Order with items join type
 export interface OrderWithItems extends OrderRow {

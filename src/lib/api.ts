@@ -82,30 +82,37 @@ export async function getProducts(options?: {
 }
 
 /**
- * Fetch a single product by slug, including joined category info.
+ * Fetch a single product by slug or id, including joined category info.
  */
-export async function getProductBySlug(slug: string): Promise<ProductWithCategory | null> {
+export async function getProductBySlug(slugOrId: string): Promise<ProductWithCategory | null> {
   try {
-    const { data, error } = await supabase
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slugOrId);
+    let query = supabase
       .from('products')
       .select('*, category:categories(*)')
-      .eq('slug', slug)
-      .eq('is_active', true)
-      .maybeSingle();
+      .eq('is_active', true);
+
+    if (isUuid) {
+      query = query.or(`slug.eq.${slugOrId},id.eq.${slugOrId}`);
+    } else {
+      query = query.eq('slug', slugOrId);
+    }
+
+    const { data, error } = await query.maybeSingle();
 
     if (error) {
-      console.warn('[Nestora API] Error fetching product by slug, using fallback:', error.message);
-      return findSampleProduct(slug);
+      console.warn('[Nestora API] Error fetching product by slug/id, using fallback:', error.message);
+      return findSampleProduct(slugOrId);
     }
 
     if (data) {
       return data as unknown as ProductWithCategory;
     }
 
-    return findSampleProduct(slug);
+    return findSampleProduct(slugOrId);
   } catch (err) {
-    console.warn('[Nestora API] Exception fetching product by slug, using fallback:', err);
-    return findSampleProduct(slug);
+    console.warn('[Nestora API] Exception fetching product by slug/id, using fallback:', err);
+    return findSampleProduct(slugOrId);
   }
 }
 

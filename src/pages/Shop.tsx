@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { ArrowLeft, Search, X } from 'lucide-react';
 import { copy } from '@/config/copy';
 import { useCategories, useProducts } from '@/hooks/useData';
+import { useReviewStats } from '@/hooks/useReviewStats';
 import { ProductCard } from '@/components/ui/ProductCard';
 import { Button } from '@/components/ui/Button';
 import { SEOHead } from '@/components/seo/SEOHead';
@@ -25,6 +26,9 @@ export const Shop: React.FC = () => {
         (p.category?.name && p.category.name.toLowerCase().includes(query))
     );
   }, [products, searchQuery]);
+
+  const productIds = useMemo(() => filteredProducts.map((p) => p.id), [filteredProducts]);
+  const { statsMap } = useReviewStats(productIds);
 
   return (
     <div className="bg-cream py-8 md:py-16">
@@ -138,6 +142,8 @@ export const Shop: React.FC = () => {
                 categoryName={product.category?.name}
                 badge={product.is_featured ? 'Featured' : undefined}
                 stock={product.stock}
+                ratingAvg={statsMap[product.id]?.rating_avg}
+                ratingCount={statsMap[product.id]?.rating_count}
               />
             ))}
           </div>
