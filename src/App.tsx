@@ -16,6 +16,13 @@ import { About } from '@/pages/About';
 import { Contact } from '@/pages/Contact';
 import { Policies } from '@/pages/Policies';
 import { NotFound } from '@/pages/NotFound';
+import { Login } from '@/pages/Login';
+import { Signup } from '@/pages/Signup';
+import { ForgotPassword } from '@/pages/ForgotPassword';
+import { ResetPassword } from '@/pages/ResetPassword';
+import { Account } from '@/pages/Account';
+import { CustomerGuard } from '@/components/auth/CustomerGuard';
+import { CustomerAuthProvider } from '@/context/CustomerAuthContext';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { OfflineBanner } from '@/components/common/OfflineBanner';
 import { FloatingWhatsApp } from '@/components/ui/FloatingWhatsApp';
@@ -106,6 +113,15 @@ const AppContent: React.FC = () => {
           <Route path="/contact" element={<Contact />} />
           <Route path="/policies" element={<Policies />} />
 
+          {/* Customer Authentication & Account */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route element={<CustomerGuard />}>
+            <Route path="/account" element={<Account />} />
+          </Route>
+
           {/* Admin Authentication */}
           <Route
             path="/admin/login"
@@ -166,7 +182,9 @@ export const App: React.FC = () => {
     <BrowserRouter>
       <ScrollToTop />
       <ErrorBoundary>
-        <AppContent />
+        <CustomerAuthProvider>
+          <AppContent />
+        </CustomerAuthProvider>
       </ErrorBoundary>
     </BrowserRouter>
   );

@@ -36,6 +36,22 @@ export const copy = {
     cart: 'Cart',
     trackOrder: 'Track Order',
     admin: 'Admin',
+    signIn: 'Sign In',
+    account: 'Account',
+  },
+  account: {
+    signIn: 'Sign In',
+    signUp: 'Create Account',
+    signOut: 'Sign Out',
+    myAccount: 'My Account',
+    profile: 'Profile Details',
+    orders: 'My Orders',
+    activeOrders: 'Active Orders',
+    guestNotice: 'Sign in to track this order and leave reviews',
+    guestSuccessNotice:
+      'Want to track this and future orders easily? Create an account to see your order history and leave verified reviews.',
+    welcomeBack: 'Welcome back',
+    saveProfileSuccess: 'Your profile has been successfully updated.',
   },
   home: {
     heroPromise: 'Gentle essentials for mother & baby, delivered to your doorstep today.',

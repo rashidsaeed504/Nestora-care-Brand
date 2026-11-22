@@ -1,9 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShoppingBag, Menu, MessageCircle } from 'lucide-react';
+import { ShoppingBag, Menu, MessageCircle, User } from 'lucide-react';
 import { brand } from '@/config/brand';
 import { copy } from '@/config/copy';
 import { useCartStore } from '@/store/cart';
+import { useCustomerAuth } from '@/hooks/useCustomerAuth';
 import { buildWhatsAppLink } from '@/lib/format';
 
 export interface HeaderProps {
@@ -13,6 +14,7 @@ export interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ onOpenMobileNav, onOpenCart }) => {
   const itemCount = useCartStore((state) => state.getItemCount());
+  const { user, activeOrdersCount } = useCustomerAuth();
   const whatsAppLink = buildWhatsAppLink(
     brand.contact.defaultWhatsApp,
     'Hi Nestora, I would like to inquire about mother & baby essentials.'
@@ -95,6 +97,34 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileNav, onOpenCart }) =
             <MessageCircle className="h-4 w-4 text-forest" />
             <span>WhatsApp</span>
           </a>
+
+          {/* Account / Sign In */}
+          {user ? (
+            <Link
+              to="/account"
+              aria-label={`My Account${activeOrdersCount > 0 ? `, ${activeOrdersCount} active orders` : ''}`}
+              className="relative flex items-center gap-1.5 rounded-pill bg-sand px-3.5 py-2.5 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+            >
+              <User className="h-4 w-4 text-forest" />
+              <span className="hidden sm:inline">Account</span>
+              {activeOrdersCount > 0 && (
+                <span
+                  aria-label={`${activeOrdersCount} active orders`}
+                  className="flex h-5 w-5 items-center justify-center rounded-pill bg-peach-dark text-[11px] font-bold text-cream"
+                >
+                  {activeOrdersCount}
+                </span>
+              )}
+            </Link>
+          ) : (
+            <Link
+              to="/login"
+              className="flex items-center gap-1.5 rounded-pill bg-sand px-3.5 py-2.5 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+            >
+              <User className="h-4 w-4 text-forest" />
+              <span className="hidden sm:inline">Sign In</span>
+            </Link>
+          )}
 
           {/* Cart Button */}
           <button

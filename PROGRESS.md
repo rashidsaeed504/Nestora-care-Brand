@@ -4,7 +4,7 @@ Every agent: read `BRIEF.md` first, then this file. Update this file before you 
 
 ## Current phase
 
-Phase 5 complete (Ready for Phase 6)
+Addendum Phase A complete (Ready for Phase B)
 
 ## Done
 
@@ -190,19 +190,48 @@ Phase 5 complete (Ready for Phase 6)
 - Ensured any signed-in non-admin (whether visiting `/admin/login` directly or redirected via `AdminGuard`) is automatically signed out and displayed `"This account is not an admin"`.
 - Ensured non-admin credentials submitted on `/admin/login` are immediately signed out and display `"This account is not an admin"`.
 
+### Addendum Phase A: Customer accounts
+- **Customer Auth Architecture & Context (`src/context/CustomerAuthContext.tsx`, `src/hooks/useCustomerAuth.ts`)**:
+  - Full Supabase Auth integration for customer sign-up, sign-in, sign-out, password reset, and profile management.
+  - Implemented anti-bot honeypot and client-side throttle cooldown on sign-up.
+  - Profile synchronizer auto-upserts `customer_profiles` table on sign-up and profile updates.
+  - Live active orders counter queries orders in progress (`new`, `confirmed`, `out_for_delivery`).
+- **Storefront Auth & Account Pages**:
+  - `/signup` (`Signup.tsx`): Full name (2-100 chars), email, password (min 8 chars), optional Pakistani phone (`03XXXXXXXXX`), honeypot field, client-side throttle.
+  - `/login` (`Login.tsx`): Email & password sign-in with clean error mapping, return-to-origin (`from` query/state parameter support), links to sign up and forgot password.
+  - `/forgot-password` (`ForgotPassword.tsx`): Email submission sending password reset link via Supabase Auth.
+  - `/reset-password` (`ResetPassword.tsx`): New password creation and confirmation with automatic redirect to account.
+  - `/account` (`Account.tsx`): Guarded customer portal with tabbed interface:
+    - **Profile**: Edit full name, mobile phone, Lahore neighborhood area, delivery address (saved to `customer_profiles`).
+    - **Orders**: Active orders count badge and status preview (ready for Phase B order history).
+    - Sign out action.
+- **Route Guard (`src/components/auth/CustomerGuard.tsx`)**:
+  - Protects customer routes (`/account`), redirecting unauthenticated visitors to `/login?from=/account`.
+- **Navigation Integration**:
+  - `Header.tsx`: "Sign In" link for guests; "Account" link with dynamic active orders count badge for authenticated customers.
+  - `MobileNav.tsx`: "Sign In" and "Sign Up" buttons for guests; "My Account" (with active orders badge) and "Sign Out" for authenticated customers.
+- **Checkout & Order Success Integration**:
+  - `Checkout.tsx`:
+    - Automatically pre-fills delivery name, phone, area, and address from `customer_profiles`.
+    - Checkbox to "Save these delivery details to my profile".
+    - Soft prompt for guests ("Sign in to track this order and leave reviews") without blocking guest checkout.
+  - `OrderSuccess.tsx`:
+    - Shows guest account promotion note highlighting that creating an account enables order tracking and verified product reviews.
+- **Security & Owner Warnings**:
+  - **Password Reset Rate Limits**: Supabase's built-in email service is rate-limited (typically ~3-4 emails per hour). The owner should configure custom SMTP in Supabase Auth settings for high-volume production reset emails.
+  - **Bot Mitigation**: Honeypot and client-side throttling are implemented on `/signup`. Cloudflare Turnstile can be integrated as a future upgrade if bot accounts appear.
+
 ## In progress
 
-- (nothing - Phase 5 complete)
+- (nothing - Phase A complete)
 
 ## Next
 
-- **Phase 6: Launch**
-  - Production deployment (Vercel / hosting platform).
-  - Environment variables verification (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
-  - Custom domain configuration.
-  - Final security checklist review against BRIEF.md Section 5.
-  - Test real orders on mobile device.
-  - Backup & operational documentation.
+- **Addendum Phase B: Order history and tracking**
+  - Customer order history page (`/account/orders`).
+  - Order detail page with timeline (`/account/orders/:orderNumber`): Placed -> Confirmed -> Out for delivery -> Delivered.
+  - Realtime order updates using Supabase Realtime channel on `orders`.
+  - Connect order history with prefill from profile at checkout.
 
 ## Questions for the owner
 
@@ -263,7 +292,16 @@ Phase 5 complete (Ready for Phase 6)
     - Observe floating WhatsApp CTA on public pages; verify it is hidden under `/admin`.
     - Toggle offline in DevTools Network tab: verify friendly offline banner.
     - Test 404 page at `/unknown-route`.
-12. **Verify Lint & Production Build**:
+12. **Test Customer Accounts (Phase A)**:
+    - Navigate to `/signup`: create an account with Name, Email, Password, and optional mobile number.
+    - Verify profile automatically saved to `customer_profiles` table.
+    - Navigate to `/account`: test editing address, area, and phone number, and test "Save Profile Details".
+    - Test `/login`: log in with customer credentials and verify redirect back to requested page.
+    - Test `/forgot-password`: enter email and verify reset link confirmation.
+    - Test `/checkout`: verify name, phone, area, and address prefill automatically when signed in, and verify "Save these delivery details to my profile" checkbox.
+    - When logged out, visit `/checkout` and verify soft guest prompt ("Sign in to track this order...").
+    - Complete order as guest: verify guest order success prompt inviting customer to create an account.
+13. **Verify Lint & Production Build**:
     ```bash
     npm run lint
     npm run build
@@ -280,3 +318,4 @@ Phase 5 complete (Ready for Phase 6)
 | 2026-11-22 | Antigravity | Phase 4: Admin portal (/admin, /admin/login, dashboard, products CRUD, WebP upload, categories, orders desk, printable delivery slip, settings), AdminGuard route guard, and RLS security verification | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Phase 5: SEO metadata & JSON-LD schemas, image lazy loading, WCAG AA accessibility audit (100 a11y score), floating WhatsApp button, error boundary, offline banner, and Lighthouse 99/100/100/100 mobile scores | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Addendum Quick Fix: Removed 'Public sign-ups are disabled' from admin login, mapped email_provider_disabled error, enforced signed-in non-admin signout with 'This account is not an admin' message | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
+| 2026-11-22 | Antigravity | Addendum Phase A: Customer accounts (/signup, /login, /forgot-password, /reset-password, /account), customer_profiles sync, checkout prefill & profile save, guest prompts, and navbar integration | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |

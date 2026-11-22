@@ -5,6 +5,7 @@ import { copy } from '@/config/copy';
 import { brand } from '@/config/brand';
 import { useOrderStore } from '@/store/order';
 import { useSettings } from '@/hooks/useData';
+import { useCustomerAuth } from '@/hooks/useCustomerAuth';
 import { formatPKR, buildWhatsAppLink } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
 import { SEOHead } from '@/components/seo/SEOHead';
@@ -13,6 +14,7 @@ export const OrderSuccess: React.FC = () => {
   const { orderNumber } = useParams<{ orderNumber: string }>();
   const lastOrder = useOrderStore((state) => state.lastOrder);
   const { settings } = useSettings();
+  const { user } = useCustomerAuth();
 
   const num = orderNumber || (lastOrder?.orderNumber ? String(lastOrder.orderNumber) : '1001');
   const whatsAppNumber = settings?.whatsapp_number || brand.contact.defaultWhatsApp;
@@ -110,6 +112,23 @@ export const OrderSuccess: React.FC = () => {
                 <span className="font-heading text-sm font-bold text-forest">
                   {formatPKR(lastOrder.total)}
                 </span>
+              </div>
+            </div>
+          )}
+
+          {/* Guest Account Promotion */}
+          {!user && (
+            <div className="mt-6 rounded-3xl bg-sage-light p-5 text-center space-y-2">
+              <h4 className="font-heading text-sm font-bold text-cocoa">
+                Track future orders with ease
+              </h4>
+              <p className="mx-auto max-w-md text-xs leading-relaxed text-cocoa/80">
+                Create a Nestora account to access full order history, live delivery timelines, and share verified reviews of your baby essentials.
+              </p>
+              <div className="pt-1">
+                <Button to="/signup" variant="secondary" size="sm">
+                  <span>Create an Account</span>
+                </Button>
               </div>
             </div>
           )}

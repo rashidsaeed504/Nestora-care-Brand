@@ -6,6 +6,36 @@ export type PaymentMethod = 'cod';
 export interface Database {
   public: {
     Tables: {
+      customer_profiles: {
+        Row: {
+          user_id: string;
+          full_name: string | null;
+          phone: string | null;
+          area: string | null;
+          address: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          full_name?: string | null;
+          phone?: string | null;
+          area?: string | null;
+          address?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          full_name?: string | null;
+          phone?: string | null;
+          area?: string | null;
+          address?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       categories: {
         Row: {
           id: string;
@@ -120,6 +150,7 @@ export interface Database {
       orders: {
         Row: {
           id: string;
+          user_id: string | null;
           order_number: number;
           customer_name: string;
           phone: string;
@@ -131,11 +162,17 @@ export interface Database {
           subtotal: number;
           delivery_fee: number;
           total: number;
+          confirmed_at: string | null;
+          out_for_delivery_at: string | null;
+          delivered_at: string | null;
+          cancelled_at: string | null;
+          review_prompt_seen_at: string | null;
           created_at: string;
           updated_at: string;
         };
         Insert: {
           id?: string;
+          user_id?: string | null;
           order_number?: never; // generated always as identity
           customer_name: string;
           phone: string;
@@ -147,11 +184,17 @@ export interface Database {
           subtotal: number;
           delivery_fee?: number;
           total: number;
+          confirmed_at?: string | null;
+          out_for_delivery_at?: string | null;
+          delivered_at?: string | null;
+          cancelled_at?: string | null;
+          review_prompt_seen_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           id?: string;
+          user_id?: string | null;
           order_number?: never;
           customer_name?: string;
           phone?: string;
@@ -163,6 +206,11 @@ export interface Database {
           subtotal?: number;
           delivery_fee?: number;
           total?: number;
+          confirmed_at?: string | null;
+          out_for_delivery_at?: string | null;
+          delivered_at?: string | null;
+          cancelled_at?: string | null;
+          review_prompt_seen_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -257,6 +305,8 @@ export type CategoryUpdate = Database['public']['Tables']['categories']['Update'
 export type ProductRow = Database['public']['Tables']['products']['Row'];
 export type ProductUpdate = Database['public']['Tables']['products']['Update'];
 export type SettingsRow = Database['public']['Tables']['settings']['Row'];
+export type CustomerProfileRow = Database['public']['Tables']['customer_profiles']['Row'];
+export type CustomerProfileUpdate = Database['public']['Tables']['customer_profiles']['Update'];
 export type OrderRow = Database['public']['Tables']['orders']['Row'];
 export type OrderItemRow = Database['public']['Tables']['order_items']['Row'];
 

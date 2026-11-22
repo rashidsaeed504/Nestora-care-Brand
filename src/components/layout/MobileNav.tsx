@@ -1,8 +1,9 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { X, MessageCircle, MapPin, Truck } from 'lucide-react';
+import { X, MessageCircle, MapPin, Truck, User, LogOut, UserPlus } from 'lucide-react';
 import { brand } from '@/config/brand';
 import { copy } from '@/config/copy';
+import { useCustomerAuth } from '@/hooks/useCustomerAuth';
 import { buildWhatsAppLink } from '@/lib/format';
 
 export interface MobileNavProps {
@@ -11,6 +12,7 @@ export interface MobileNavProps {
 }
 
 export const MobileNav: React.FC<MobileNavProps> = ({ isOpen, onClose }) => {
+  const { user, activeOrdersCount, signOut } = useCustomerAuth();
   // Lock body scroll when mobile nav is open
   useEffect(() => {
     if (isOpen) {
@@ -74,6 +76,57 @@ export const MobileNav: React.FC<MobileNavProps> = ({ isOpen, onClose }) => {
 
           {/* Navigation Links */}
           <nav className="flex flex-col space-y-2">
+            {/* Account Item */}
+            {user ? (
+              <div className="mb-2 space-y-1.5 rounded-2xl bg-sand p-2">
+                <Link
+                  to="/account"
+                  onClick={onClose}
+                  className="flex items-center justify-between rounded-xl px-3 py-2 font-heading text-sm font-bold text-cocoa hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                >
+                  <span className="flex items-center gap-2">
+                    <User className="h-4 w-4 text-forest" />
+                    <span>My Account</span>
+                  </span>
+                  {activeOrdersCount > 0 && (
+                    <span className="flex h-5 w-5 items-center justify-center rounded-pill bg-peach-dark text-[11px] font-bold text-cream">
+                      {activeOrdersCount}
+                    </span>
+                  )}
+                </Link>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await signOut();
+                    onClose();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold text-cocoa/70 hover:bg-peach-light hover:text-cocoa focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            ) : (
+              <div className="mb-2 grid grid-cols-2 gap-2">
+                <Link
+                  to="/login"
+                  onClick={onClose}
+                  className="flex items-center justify-center gap-1.5 rounded-2xl bg-sand px-3 py-2.5 font-heading text-xs font-bold text-cocoa hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                >
+                  <User className="h-3.5 w-3.5 text-forest" />
+                  <span>Sign In</span>
+                </Link>
+                <Link
+                  to="/signup"
+                  onClick={onClose}
+                  className="flex items-center justify-center gap-1.5 rounded-2xl bg-peach-light px-3 py-2.5 font-heading text-xs font-bold text-cocoa hover:bg-peach focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                >
+                  <UserPlus className="h-3.5 w-3.5 text-forest" />
+                  <span>Sign Up</span>
+                </Link>
+              </div>
+            )}
+
             <Link
               to="/"
               onClick={onClose}

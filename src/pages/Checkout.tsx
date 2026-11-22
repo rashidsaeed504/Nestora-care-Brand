@@ -1,15 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, Truck, ShieldCheck, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Truck, ShieldCheck, AlertCircle, User } from 'lucide-react';
 import { copy } from '@/config/copy';
 import { brand } from '@/config/brand';
 import { formatPKR, normalizePakistaniPhone, isValidPakistaniPhone } from '@/lib/format';
 import { useCartStore } from '@/store/cart';
 import { useOrderStore } from '@/store/order';
 import { useSettings } from '@/hooks/useData';
+import { useCustomerAuth } from '@/hooks/useCustomerAuth';
 import { placeOrder } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -55,9 +56,11 @@ export const Checkout: React.FC = () => {
   const { items, clearCart, getSubtotal } = useCartStore();
   const setLastOrder = useOrderStore((state) => state.setLastOrder);
   const { settings } = useSettings();
+  const { user, profile, updateProfile } = useCustomerAuth();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [saveToProfile, setSaveToProfile] = useState(true);
 
   const subtotal = getSubtotal();
   const standardFee = settings?.delivery_fee !== undefined ? Number(settings.delivery_fee) : 150;
@@ -72,18 +75,29 @@ export const Checkout: React.FC = () => {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
-      name: '',
-      phone: '',
-      area: '',
-      address: '',
+      name: profile?.full_name || '',
+      phone: profile?.phone || '',
+      area: profile?.area || '',
+      address: profile?.address || '',
       notes: '',
       website_trap: '',
     },
   });
+
+  // Prefill from customer profile when loaded
+  useEffect(() => {
+    if (profile) {
+      if (profile.full_name) setValue('name', profile.full_name);
+      if (profile.phone) setValue('phone', profile.phone);
+      if (profile.area) setValue('area', profile.area);
+      if (profile.address) setValue('address', profile.address);
+    }
+  }, [profile, setValue]);
 
   const onSubmit = async (values: CheckoutFormValues) => {
     // Honeypot check: If bot filled the hidden honeypot, abort
@@ -101,6 +115,16 @@ export const Checkout: React.FC = () => {
     setSubmissionError(null);
 
     try {
+      // If user wants to save details to profile
+      if (user && saveToProfile) {
+        updateProfile({
+          full_name: values.name,
+          phone: values.phone,
+          area: values.area,
+          address: values.address,
+        }).catch((err) => console.warn('Could not update profile:', err));
+      }
+
       const orderResult = await placeOrder({
         customerName: values.name,
         phone: values.phone,
@@ -207,6 +231,21 @@ export const Checkout: React.FC = () => {
           </div>
         )}
 
+        {/* Soft prompt for guests (never blocks checkout) */}
+        {!user && (
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-3xl bg-sage-light p-4 text-xs text-cocoa">
+            <div className="flex items-center gap-2.5">
+              <User className="h-4 w-4 text-forest shrink-0" />
+              <span>
+                Sign in to track this order and leave reviews, or continue below as a guest.
+              </span>
+            </div>
+            <Button to="/login?from=/checkout" variant="secondary" size="sm">
+              <span>Sign In</span>
+            </Button>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit(onSubmit)}>
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             {/* Left Column: Form Details */}
@@ -292,6 +331,19 @@ export const Checkout: React.FC = () => {
                   </p>
                 )}
               </div>
+
+              {/* Save details to profile for signed-in customers */}
+              {user && (
+                <label className="flex items-center gap-2.5 pt-1 text-xs font-semibold text-cocoa cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={saveToProfile}
+                    onChange={(e) => setSaveToProfile(e.target.checked)}
+                    className="h-4 w-4 rounded accent-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                  />
+                  <span>Save these delivery details to my profile</span>
+                </label>
+              )}
 
               {/* Delivery Cut-Off Notice */}
               <div className="space-y-1 rounded-3xl bg-peach-light p-4 text-xs text-cocoa">
