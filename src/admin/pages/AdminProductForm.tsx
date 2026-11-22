@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save, AlertCircle } from 'lucide-react';
 import {
@@ -33,6 +33,25 @@ export const AdminProductForm: React.FC = () => {
   const [images, setImages] = useState<string[]>([]);
   const [isActive, setIsActive] = useState(true);
   const [isFeatured, setIsFeatured] = useState(false);
+
+  // Group categories by parent for organized selection
+  const groupedCategories = useMemo(() => {
+    const parents = categories
+      .filter((c) => !c.parent_id)
+      .sort((a, b) => a.sort_order - b.sort_order);
+
+    const subByParent: Record<string, CategoryRow[]> = {};
+    for (const c of categories) {
+      if (c.parent_id) {
+        if (!subByParent[c.parent_id]) subByParent[c.parent_id] = [];
+        subByParent[c.parent_id].push(c);
+      }
+    }
+    for (const pid of Object.keys(subByParent)) {
+      subByParent[pid].sort((a, b) => a.sort_order - b.sort_order);
+    }
+    return { parents, subByParent };
+  }, [categories]);
 
   useEffect(() => {
     async function init() {
@@ -189,7 +208,7 @@ export const AdminProductForm: React.FC = () => {
             />
           </div>
 
-          {/* Category Dropdown */}
+          {/* Category Dropdown: Grouped by Parent, selecting parent allowed */}
           <div>
             <label className="mb-1.5 block font-heading text-sm font-semibold text-cocoa">
               Category
@@ -199,13 +218,26 @@ export const AdminProductForm: React.FC = () => {
               onChange={(e) => setCategoryId(e.target.value)}
               className="w-full rounded-2xl border-none bg-cream px-4 py-3.5 text-sm font-medium text-cocoa focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
             >
-              <option value="">Select Category...</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
+              <option value="">Uncategorised (No Category)</option>
+              {groupedCategories.parents.map((parent) => {
+                const subs = groupedCategories.subByParent[parent.id] || [];
+                return (
+                  <React.Fragment key={parent.id}>
+                    <option value={parent.id} className="font-bold text-cocoa">
+                      {parent.name} {subs.length > 0 ? '(Parent Category)' : ''}
+                    </option>
+                    {subs.map((sub) => (
+                      <option key={sub.id} value={sub.id} className="text-cocoa/90">
+                        &nbsp;&nbsp;&nbsp;&nbsp;↳ {sub.name}
+                      </option>
+                    ))}
+                  </React.Fragment>
+                );
+              })}
             </select>
+            <p className="mt-1 text-[11px] text-cocoa/60">
+              Select a top-level parent category or a specific subcategory.
+            </p>
           </div>
 
           {/* Pricing & Stock */}

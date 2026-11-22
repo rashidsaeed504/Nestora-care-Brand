@@ -316,16 +316,46 @@ Addendum Phase D complete (All Addendum 1 Phases Complete)
   - Verified non-admin signed-in customers CANNOT delete reviews belonging to other users: `customer deletes own review` policy strictly restricts deletion to `user_id = auth.uid()`.
   - Verified hidden reviews (`is_visible: false`) are inaccessible to non-admins (`public reads visible reviews` requires `is_visible`).
 
+### Addendum 2 Phase E: Subcategories Architecture
+- **Database Model & Types (`003_subcategories_claim_review_center.sql`, `src/types/database.ts`)**:
+  - `parent_id` column on `categories` referencing top-level `categories(id)` (`on delete restrict`).
+  - Database trigger `guard_category_parent()` enforcing two-level limit (`category_depth`), prohibiting categories with children from becoming subcategories (`category_has_children`), and prohibiting self-parenting (`category_parent_self`).
+  - Public visibility policy: `(is_active and public.parent_category_active(parent_id)) or public.is_admin()`, ensuring hiding a parent category automatically hides its subcategories from public storefront.
+  - Sibling sort order: `sort_order` is scoped per parent.
+- **Admin Categories Desk (`src/admin/pages/AdminCategories.tsx`, `src/admin/lib/adminApi.ts`)**:
+  - Top-level categories listed with indented subcategories rendered using solid color blocks (`bg-peach-light/50`, `bg-sand/40`), strictly without lines or borders.
+  - Parent rows feature a "+ Sub" action button that pre-selects the parent in the subcategory form.
+  - Sibling reordering: Move Up/Down swaps `sort_order` strictly among siblings with the same `parent_id`.
+  - Parent Category select: options include "None (Top-Level Category)" plus top-level categories. If an edited category already has children, the select is disabled with explanation: *"This category has subcategories, so it can't become one."*
+  - Friendly error mappings: `category_depth`, `category_has_children`, `category_parent_self`, `duplicate slug`, and foreign key delete errors (*"Move or delete its subcategories first."*).
+  - Deletion modal: Warns if category has active products that they will become uncategorised.
+- **Admin Product Form (`src/admin/pages/AdminProductForm.tsx`)**:
+  - Category selector grouped by parent department with subcategories indented (`↳ Subcategory`), allowing selecting either the parent directly or any of its subcategories.
+- **Storefront Navigation (`Header.tsx`, `MobileNav.tsx`)**:
+  - **Desktop Header**: Top-level departments rendered with floating hover/focus dropdown (`shadow-floating`, `bg-cream`, rounded-2xl, no borders) listing child subcategories and "All [Department]".
+  - **Mobile Drawer**: Interactive accordion allowing parents to expand/collapse subcategories with solid pastel blocks.
+- **Storefront Pages (`CategoryPage.tsx`, `Shop.tsx`, `ProductDetail.tsx`, `Home.tsx`)**:
+  - `/category/:slug` for parent: Breadcrumbs (`Shop › Parent`), subcategory tiles in alternating organic arch shapes (`ArchTile`), and unified product grid showing items from the parent AND all child subcategories (`category_id in (...)`).
+  - `/category/:slug` for subcategory: Breadcrumbs (`Shop › Parent › Child`), its specific products, and sibling subcategory soft pills.
+  - `/shop`: Grouped department filter pills and expandable subcategory tray. Selecting a parent includes all child products. URL syncs with `?category=slug`.
+  - `/product/:slug`: Dynamic breadcrumb displaying `Parent › Subcategory › Product Name`.
+  - Home: Category arch tiles display top-level departments only (`!c.parent_id`).
+- **Security & RLS Verification (`scripts/verify-phase-e.cjs`)**:
+  - Verified `parent_category_active(parent_id)` policy: inactive/hidden parent returns false and hides subcategories on storefront.
+  - Verified customer accounts (non-admin) CANNOT insert, update, or delete categories (blocked by RLS, `is_admin() === false`).
+  - Verified clean build (`npm run lint` and `npm run build` pass with 0 errors).
+
 ## In progress
 
-- (nothing - all Addendum 1 phases complete)
+- (nothing - Phase E complete)
 
 ## Next
 
-- **Production readiness & deployment**:
-  - Owner to execute `supabase/seed.sql` in Supabase SQL Editor if sample products are desired in database.
-  - Owner to ensure "Confirm email: OFF" is set in Supabase Auth settings until custom SMTP provider is added.
-  - Build verified and ready for production deployment.
+- **Phase F: Order history and guest order claim** (Section 2):
+  - Place order while signed in: immediate appearance in customer history with "View this order" CTA on `/order-success/:orderNumber`.
+  - Guest order claim token: store `{ order_number, claim_token }` in `localStorage` under `nestora_pending_claims`.
+  - Success page guest account promotion with redirect back to claim.
+  - Automatic `claim_order` invocation on login, signup, or session restore with toast notification.
 
 ## Questions for the owner
 
@@ -339,32 +369,30 @@ Addendum Phase D complete (All Addendum 1 Phases Complete)
    npm run dev
    ```
    Open `http://localhost:5173`.
-2. **Test Admin Reviews & Moderation (Phase D)**:
-   - Navigate to `/admin/login` and sign in with admin credentials.
-   - On the Admin Dashboard, observe the new **"New Reviews (7d)"** metric card.
-   - Click "Reviews" in the sidebar navigation (or go to `/admin/reviews`).
-   - Observe review feed with product thumbnails, reviewer names, star ratings, and titles.
-   - Test filters:
-     - Filter by product dropdown.
-     - Filter by rating (5, 4, 3, 2, 1 stars).
-     - Filter by visibility (Visible on Storefront vs Hidden from Storefront).
-     - Test live search box.
-   - Test moderation actions:
-     - Click "Hide": verify review status changes to "Hidden from Store" and review disappears from public product page and rating stats.
-     - Click "Show": verify review status changes back to "Visible on Store" and reappears on storefront.
-     - Click "Delete": verify confirmation modal appears, and clicking "Delete Review" permanently removes it.
-3. **Test Admin Orders Account & Timestamps (Phase D)**:
-   - Go to `/admin/orders`.
-   - In the orders list, observe the "Account" or "Guest" pill badge on each order.
-   - Select an order to view details:
-     - Observe the "Customer Account" or "Guest Checkout" badge in the header.
-     - In the Status Timestamps card, observe timestamps for Placed, Confirmed, Out for Delivery, and Delivered/Cancelled.
-4. **Verify Security (Non-Admin Customer Reviews Security)**:
-   - As a non-admin signed-in customer:
-     - Direct SQL/RPC update `update reviews set is_visible = false` is blocked by RLS (0 rows updated).
-     - Direct SQL delete `delete from reviews where user_id != auth.uid()` is blocked by RLS (0 rows deleted).
-     - Querying `reviews` only returns rows where `is_visible = true` (or the customer's own review). Hidden reviews cannot be read by non-admins.
-5. **Verify Lint & Production Build**:
+2. **Test Admin Categories & Subcategories (Phase E)**:
+   - Navigate to `/admin/categories` (sign in as admin if needed).
+   - Observe top-level categories with subcategories indented using solid color blocks.
+   - Click "+ Sub" on a parent category: verify form opens with the parent preselected.
+   - Create a subcategory (e.g. "Diapers and wipes" under "Baby care") and verify it appears indented under "Baby care".
+   - Test reordering: click up/down arrow on a subcategory; observe it reorders only among siblings with the same parent.
+   - Edit a category with subcategories: verify the "Parent Category" select is disabled with explanation.
+   - Try to delete a category that has subcategories: verify error "Move or delete its subcategories first."
+   - Try to delete a category with products: verify confirmation modal warns that products will become uncategorised.
+3. **Test Storefront Desktop Dropdown & Mobile Accordion (Phase E)**:
+   - On desktop, hover over top-level categories in the header: verify floating dropdown displays child subcategories without borders or gradients.
+   - On mobile viewport (< 768px), open mobile nav drawer: verify top-level categories can expand and collapse subcategories.
+4. **Test Category Pages & Shop Filtering (Phase E)**:
+   - Navigate to a top-level category (`/category/baby-care`): verify breadcrumb, subcategory arch tiles, and unified product list from both parent and all child subcategories.
+   - Navigate to a subcategory (`/category/diapers-wipes`): verify breadcrumb `Shop › Parent › Child` and sibling soft pills.
+   - Go to `/shop`: click a parent category pill and verify products include all children and URL updates to `?category=slug`.
+5. **Verify Security (Phase E)**:
+   - Run verification script:
+     ```bash
+     node scripts/verify-phase-e.cjs
+     ```
+   - Confirms hiding a parent hides all its subcategories on the public storefront.
+   - Confirms non-admin customers cannot insert, update, or delete categories.
+6. **Verify Lint & Production Build**:
    ```bash
    npm run lint
    npm run build
@@ -385,3 +413,4 @@ Addendum Phase D complete (All Addendum 1 Phases Complete)
 | 2026-11-22 | Antigravity | Addendum Phase B: Order history (/account/orders), order detail (/account/orders/:orderNumber) with visual timeline stepper, active order card on /account, Supabase Realtime + focus refetching + 30s polling fallback, and two-customer isolation verification | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Addendum Phase C: Reviews & delivery popup (sections 4 & 5). StarRating, ReviewCard, ProductReviewsSection with purchase gating (has_purchased), ReviewForm (submit_review), product_review_stats on cards, and DeliveryReviewPromptModal with dismissal tracking (mark_review_prompt_seen) | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Addendum Phase D: Admin reviews management (/admin/reviews) with product, rating, and visibility filters, search, Hide/Show/Delete actions, orders account indicators, timeline timestamps card, dashboard 7d reviews KPI, and non-admin RLS security verification | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
+| 2026-11-22 | Antigravity | Addendum 2 Phase E: Subcategories architecture (admin hierarchy view, color-block indentation, sibling reordering, friendly error mapping, delete warning, grouped product form select, desktop dropdown, mobile accordion, parent/sub category pages, shop filter sync ?category=slug, product breadcrumbs, and storefront hiding & customer RLS security verification) | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |

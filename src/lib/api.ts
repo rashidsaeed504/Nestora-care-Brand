@@ -54,6 +54,26 @@ export async function getProducts(options?: {
       query = query.limit(options.limit);
     }
 
+    if (options?.categorySlug) {
+      // Find the requested category and any of its children
+      const { data: targetCat } = await supabase
+        .from('categories')
+        .select('id, slug, parent_id')
+        .eq('slug', options.categorySlug)
+        .maybeSingle();
+
+      if (targetCat) {
+        // Find child subcategories belonging to this category
+        const { data: children } = await supabase
+          .from('categories')
+          .select('id')
+          .eq('parent_id', targetCat.id);
+
+        const targetCategoryIds = [targetCat.id, ...(children || []).map((c) => c.id)];
+        query = query.in('category_id', targetCategoryIds);
+      }
+    }
+
     const { data, error } = await query;
 
     if (error) {
@@ -62,15 +82,13 @@ export async function getProducts(options?: {
     }
 
     if (data && data.length > 0) {
-      const items = data as unknown as ProductWithCategory[];
-      // If categorySlug was requested, filter on the joined category slug
-      if (options?.categorySlug) {
-        const filtered = items.filter(
-          (p) => p.category && p.category.slug === options.categorySlug
-        );
-        return filtered.length > 0 ? filtered : items;
-      }
-      return items;
+      return data as unknown as ProductWithCategory[];
+    }
+
+    // If an explicit category filter was requested and returned 0 products from database,
+    // return an empty array (do not fallback to all sample products)
+    if (options?.categorySlug) {
+      return [];
     }
 
     // Database is connected but empty: fallback to sample data
@@ -299,6 +317,7 @@ function convertSampleCategories(): CategoryRow[] {
     image_url: null,
     sort_order: index + 1,
     is_active: true,
+    parent_id: null,
     created_at: new Date().toISOString(),
   }));
 }
@@ -330,6 +349,7 @@ function filterSampleProducts(options?: {
       image_url: null,
       sort_order: 1,
       is_active: true,
+      parent_id: null,
       created_at: new Date().toISOString(),
     },
   }));

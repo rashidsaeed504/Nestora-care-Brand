@@ -33,6 +33,10 @@ export const Home: React.FC = () => {
   const productIds = useMemo(() => featuredProducts.map((p) => p.id), [featuredProducts]);
   const { statsMap } = useReviewStats(productIds);
 
+  const topCategories = useMemo(() => {
+    return categories.filter((c) => !c.parent_id);
+  }, [categories]);
+
   const whatsAppNumber = settings?.whatsapp_number || brand.contact.defaultWhatsApp;
   const whatsAppLink = buildWhatsAppLink(
     whatsAppNumber,
@@ -162,7 +166,7 @@ export const Home: React.FC = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {categories.map((category, index) => (
+              {topCategories.map((category, index) => (
                 <ArchTile
                   key={category.id}
                   title={category.name}

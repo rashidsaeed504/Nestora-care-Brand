@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import React, { useState, useMemo } from 'react';
+import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Check, ShoppingBag, Truck, ShieldCheck, Heart } from 'lucide-react';
-import { useProduct, useSettings } from '@/hooks/useData';
+import { useProduct, useSettings, useCategories } from '@/hooks/useData';
 import { formatPKR } from '@/lib/format';
 import { copy } from '@/config/copy';
 import { brand } from '@/config/brand';
@@ -14,10 +14,17 @@ import { ProductReviewsSection } from '@/components/reviews/ProductReviewsSectio
 export const ProductDetail: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const { product, loading } = useProduct(slug);
+  const { categories } = useCategories();
   const { settings } = useSettings();
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
   const addItem = useCartStore((state) => state.addItem);
+
+  // Find parent category if the product belongs to a subcategory
+  const parentCategory = useMemo(() => {
+    if (!product?.category?.parent_id) return null;
+    return categories.find((c) => c.id === product.category?.parent_id) || null;
+  }, [product?.category, categories]);
 
   const rawCutoff = settings?.same_day_cutoff || '18:00';
   const cutoffTime = rawCutoff.startsWith('18') ? '6:00 PM' : rawCutoff.slice(0, 5);
@@ -95,6 +102,9 @@ export const ProductDetail: React.FC = () => {
         breadcrumbs={[
           { name: 'Home', item: '/' },
           { name: 'Shop', item: '/shop' },
+          ...(parentCategory
+            ? [{ name: parentCategory.name, item: `/category/${parentCategory.slug}` }]
+            : []),
           ...(product.category
             ? [{ name: product.category.name, item: `/category/${product.category.slug}` }]
             : []),
@@ -132,10 +142,26 @@ export const ProductDetail: React.FC = () => {
                 </div>
               )}
 
-              {product.category?.name && (
-                <span className="text-xs font-semibold uppercase tracking-wider text-cocoa/60">
-                  {product.category.name}
-                </span>
+              {product.category && (
+                <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-cocoa/60">
+                  {parentCategory && (
+                    <>
+                      <Link
+                        to={`/category/${parentCategory.slug}`}
+                        className="transition-colors hover:text-forest"
+                      >
+                        {parentCategory.name}
+                      </Link>
+                      <span className="opacity-40">›</span>
+                    </>
+                  )}
+                  <Link
+                    to={`/category/${product.category.slug}`}
+                    className="transition-colors hover:text-forest"
+                  >
+                    {product.category.name}
+                  </Link>
+                </div>
               )}
 
               <h1 className="mt-2 font-heading text-2xl font-bold leading-tight text-cocoa sm:text-3xl md:text-4xl">

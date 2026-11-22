@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Search, X } from 'lucide-react';
 import { copy } from '@/config/copy';
 import { useCategories, useProducts } from '@/hooks/useData';
@@ -8,12 +9,57 @@ import { Button } from '@/components/ui/Button';
 import { SEOHead } from '@/components/seo/SEOHead';
 
 export const Shop: React.FC = () => {
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedCategory = searchParams.get('category');
   const [searchQuery, setSearchQuery] = useState('');
+
   const { categories } = useCategories();
   const { products, loading: productsLoading } = useProducts({
     categorySlug: selectedCategory || undefined,
   });
+
+  const handleSelectCategory = (slug: string | null) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (slug) {
+        next.set('category', slug);
+      } else {
+        next.delete('category');
+      }
+      return next;
+    });
+  };
+
+  const topCategories = useMemo(() => {
+    return categories
+      .filter((c) => !c.parent_id)
+      .sort((a, b) => a.sort_order - b.sort_order);
+  }, [categories]);
+
+  // Find currently active category (could be top-level or subcategory)
+  const activeCategory = useMemo(() => {
+    if (!selectedCategory) return null;
+    return categories.find((c) => c.slug === selectedCategory) || null;
+  }, [selectedCategory, categories]);
+
+  // Find parent category to display subcategory pill tray
+  const activeParentAndChildren = useMemo(() => {
+    if (!activeCategory) return null;
+    if (!activeCategory.parent_id) {
+      // It's a top-level parent
+      const children = categories
+        .filter((c) => c.parent_id === activeCategory.id)
+        .sort((a, b) => a.sort_order - b.sort_order);
+      return { parent: activeCategory, children };
+    }
+    // It's a subcategory: find its parent
+    const parent = categories.find((c) => c.id === activeCategory.parent_id);
+    if (!parent) return null;
+    const children = categories
+      .filter((c) => c.parent_id === parent.id)
+      .sort((a, b) => a.sort_order - b.sort_order);
+    return { parent, children };
+  }, [activeCategory, categories]);
 
   // Filter products by search query
   const filteredProducts = useMemo(() => {
@@ -38,6 +84,9 @@ export const Shop: React.FC = () => {
         breadcrumbs={[
           { name: 'Home', item: '/' },
           { name: 'Shop', item: '/shop' },
+          ...(activeCategory
+            ? [{ name: activeCategory.name, item: `/shop?category=${activeCategory.slug}` }]
+            : []),
         ]}
       />
       <div className="mx-auto max-w-7xl px-4 md:px-8">
@@ -87,34 +136,86 @@ export const Shop: React.FC = () => {
           </div>
         </div>
 
-        {/* Category Filter Pills: Solid color blocks, no borders */}
+        {/* Grouped Category Filter: Solid color blocks, no borders */}
         {categories.length > 0 && (
-          <div className="mb-8 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedCategory(null)}
-              className={`rounded-pill px-4 py-2 text-xs font-bold transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest active:scale-95 ${
-                selectedCategory === null
-                  ? 'bg-forest text-cream'
-                  : 'bg-sand text-cocoa hover:bg-peach-light'
-              }`}
-            >
-              All Essentials
-            </button>
-            {categories.map((c) => (
+          <div className="mb-8 space-y-3">
+            {/* Top-Level Filter Pills */}
+            <div className="flex flex-wrap items-center gap-2">
               <button
-                key={c.id}
                 type="button"
-                onClick={() => setSelectedCategory(c.slug)}
-                className={`rounded-pill px-4 py-2 text-xs font-bold transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest active:scale-95 ${
-                  selectedCategory === c.slug
+                onClick={() => handleSelectCategory(null)}
+                className={`rounded-pill px-4 py-2 text-xs font-bold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest active:scale-95 ${
+                  !selectedCategory
                     ? 'bg-forest text-cream'
                     : 'bg-sand text-cocoa hover:bg-peach-light'
                 }`}
               >
-                {c.name}
+                All Essentials
               </button>
-            ))}
+
+              {topCategories.map((parent) => {
+                const children = categories.filter((c) => c.parent_id === parent.id);
+                const isParentActive = selectedCategory === parent.slug;
+                const hasActiveChild = children.some((child) => child.slug === selectedCategory);
+
+                return (
+                  <button
+                    key={parent.id}
+                    type="button"
+                    onClick={() => handleSelectCategory(parent.slug)}
+                    className={`rounded-pill px-4 py-2 text-xs font-bold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest active:scale-95 ${
+                      isParentActive
+                        ? 'bg-forest text-cream'
+                        : hasActiveChild
+                          ? 'bg-peach-light text-forest'
+                          : 'bg-sand text-cocoa hover:bg-peach-light'
+                    }`}
+                  >
+                    {parent.name}
+                    {children.length > 0 && (
+                      <span className="ml-1.5 opacity-70">({children.length})</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Subcategories Tray: Opened for selected department */}
+            {activeParentAndChildren && activeParentAndChildren.children.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 rounded-3xl bg-peach-light/40 p-3 sm:p-4">
+                <span className="text-[11px] font-bold text-forest uppercase tracking-wider px-2">
+                  {activeParentAndChildren.parent.name}:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleSelectCategory(activeParentAndChildren.parent.slug)}
+                  className={`rounded-pill px-3 py-1.5 text-xs font-bold transition-all ${
+                    selectedCategory === activeParentAndChildren.parent.slug
+                      ? 'bg-forest text-cream'
+                      : 'bg-cream text-cocoa hover:bg-sand'
+                  }`}
+                >
+                  All {activeParentAndChildren.parent.name}
+                </button>
+                {activeParentAndChildren.children.map((child) => {
+                  const isChildActive = selectedCategory === child.slug;
+                  return (
+                    <button
+                      key={child.id}
+                      type="button"
+                      onClick={() => handleSelectCategory(child.slug)}
+                      className={`rounded-pill px-3 py-1.5 text-xs font-bold transition-all ${
+                        isChildActive
+                          ? 'bg-forest text-cream'
+                          : 'bg-cream text-cocoa hover:bg-sand'
+                      }`}
+                    >
+                      {child.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -159,13 +260,13 @@ export const Shop: React.FC = () => {
             </p>
             <div className="mt-6 flex justify-center gap-3">
               {searchQuery && (
-                <Button variant="secondary" size="md" onClick={() => setSearchQuery('')}>
+                <Button variant="ghost" size="sm" onClick={() => setSearchQuery('')}>
                   Clear Search
                 </Button>
               )}
               {selectedCategory && (
-                <Button variant="primary" size="md" onClick={() => setSelectedCategory(null)}>
-                  Show All Essentials
+                <Button variant="secondary" size="sm" onClick={() => handleSelectCategory(null)}>
+                  View All Categories
                 </Button>
               )}
             </div>

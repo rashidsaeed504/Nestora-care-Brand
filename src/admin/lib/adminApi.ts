@@ -255,13 +255,41 @@ export async function deleteProduct(id: string): Promise<void> {
 // 4. Categories Management
 // -------------------------------------------------------------------------
 
+export function mapCategoryError(err: unknown): string {
+  if (!err) return 'An unexpected error occurred.';
+  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+
+  if (msg.includes('category_depth')) {
+    return "A subcategory can't have its own subcategories.";
+  }
+  if (msg.includes('category_has_children')) {
+    return "This category has subcategories, so it can't become one.";
+  }
+  if (msg.includes('category_parent_self')) {
+    return 'A category cannot be its own parent.';
+  }
+  if (msg.includes('categories_slug_key') || (msg.includes('duplicate key') && msg.includes('slug'))) {
+    return 'A category with this slug already exists.';
+  }
+  if (
+    msg.includes('categories_parent_id_fkey') ||
+    (msg.includes('foreign key') && (msg.includes('parent_id') || msg.includes('categories')))
+  ) {
+    return 'Move or delete its subcategories first.';
+  }
+  if (msg.includes('not_authenticated') || msg.includes('permission denied')) {
+    return 'You must be signed in as an administrator to perform this action.';
+  }
+  return err instanceof Error ? err.message : String(err);
+}
+
 export async function getAdminCategories(): Promise<CategoryRow[]> {
   const { data, error } = await supabase
     .from('categories')
     .select('*')
     .order('sort_order', { ascending: true });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(mapCategoryError(error));
   return data || [];
 }
 
@@ -271,6 +299,7 @@ export interface CategoryFormData {
   description: string | null;
   sort_order: number;
   is_active: boolean;
+  parent_id?: string | null;
 }
 
 export async function createCategory(payload: CategoryFormData): Promise<CategoryRow> {
@@ -282,11 +311,12 @@ export async function createCategory(payload: CategoryFormData): Promise<Categor
       description: payload.description ? payload.description.trim() : null,
       sort_order: payload.sort_order,
       is_active: payload.is_active,
+      parent_id: payload.parent_id || null,
     })
     .select()
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(mapCategoryError(error));
   return data;
 }
 
@@ -301,6 +331,7 @@ export async function updateCategory(
     updates.description = payload.description ? payload.description.trim() : null;
   if (payload.sort_order !== undefined) updates.sort_order = payload.sort_order;
   if (payload.is_active !== undefined) updates.is_active = payload.is_active;
+  if (payload.parent_id !== undefined) updates.parent_id = payload.parent_id;
 
   const { data, error } = await supabase
     .from('categories')
@@ -309,13 +340,77 @@ export async function updateCategory(
     .select()
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(mapCategoryError(error));
   return data;
 }
 
 export async function toggleCategoryActive(id: string, isActive: boolean): Promise<void> {
   const { error } = await supabase.from('categories').update({ is_active: isActive }).eq('id', id);
+  if (error) throw new Error(mapCategoryError(error));
+}
+
+export async function deleteCategory(id: string): Promise<void> {
+  const { error } = await supabase.from('categories').delete().eq('id', id);
+  if (error) throw new Error(mapCategoryError(error));
+}
+
+export async function reorderCategorySiblings(
+  categoryId: string,
+  direction: 'up' | 'down'
+): Promise<void> {
+  const categories = await getAdminCategories();
+  const current = categories.find((c) => c.id === categoryId);
+  if (!current) return;
+
+  const siblings = categories
+    .filter((c) => (c.parent_id || null) === (current.parent_id || null))
+    .sort((a, b) => a.sort_order - b.sort_order);
+
+  const currentIndex = siblings.findIndex((c) => c.id === categoryId);
+  if (currentIndex === -1) return;
+
+  const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+  if (targetIndex < 0 || targetIndex >= siblings.length) return;
+
+  const target = siblings[targetIndex];
+  let currentOrder = current.sort_order;
+  let targetOrder = target.sort_order;
+
+  if (currentOrder === targetOrder) {
+    // Sibling sort_orders collided; assign distinct order numbers
+    if (direction === 'up') {
+      currentOrder = targetOrder - 1;
+    } else {
+      currentOrder = targetOrder + 1;
+    }
+  } else {
+    // Swap
+    const temp = currentOrder;
+    currentOrder = targetOrder;
+    targetOrder = temp;
+  }
+
+  const { error: err1 } = await supabase
+    .from('categories')
+    .update({ sort_order: currentOrder })
+    .eq('id', current.id);
+  if (err1) throw new Error(mapCategoryError(err1));
+
+  const { error: err2 } = await supabase
+    .from('categories')
+    .update({ sort_order: targetOrder })
+    .eq('id', target.id);
+  if (err2) throw new Error(mapCategoryError(err2));
+}
+
+export async function getCategoryProductCount(id: string): Promise<number> {
+  const { count, error } = await supabase
+    .from('products')
+    .select('*', { count: 'exact', head: true })
+    .eq('category_id', id);
+
   if (error) throw new Error(error.message);
+  return count || 0;
 }
 
 // -------------------------------------------------------------------------

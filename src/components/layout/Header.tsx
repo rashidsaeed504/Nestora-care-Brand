@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShoppingBag, Menu, MessageCircle, User } from 'lucide-react';
+import { ShoppingBag, Menu, MessageCircle, User, ChevronDown } from 'lucide-react';
 import { brand } from '@/config/brand';
 import { copy } from '@/config/copy';
 import { useCartStore } from '@/store/cart';
 import { useCustomerAuth } from '@/hooks/useCustomerAuth';
+import { useCategories } from '@/hooks/useData';
 import { buildWhatsAppLink } from '@/lib/format';
 
 export interface HeaderProps {
@@ -15,6 +16,11 @@ export interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({ onOpenMobileNav, onOpenCart }) => {
   const itemCount = useCartStore((state) => state.getItemCount());
   const { user, activeOrdersCount } = useCustomerAuth();
+  const { categories } = useCategories();
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+
+  const topCategories = categories.filter((c) => !c.parent_id);
+
   const whatsAppLink = buildWhatsAppLink(
     brand.contact.defaultWhatsApp,
     'Hi Nestora, I would like to inquire about mother & baby essentials.'
@@ -51,7 +57,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileNav, onOpenCart }) =
         </Link>
 
         {/* Desktop Navigation */}
-        <nav aria-label="Main Navigation" className="hidden items-center gap-6 md:flex">
+        <nav aria-label="Main Navigation" className="hidden items-center gap-3 lg:gap-5 md:flex">
           <Link
             to="/"
             className="rounded-pill px-3 py-1.5 font-body text-sm font-bold text-cocoa transition-colors hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
@@ -64,18 +70,63 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileNav, onOpenCart }) =
           >
             {copy.nav.shop}
           </Link>
-          <a
-            href="#categories"
-            className="rounded-pill px-3 py-1.5 font-body text-sm font-bold text-cocoa transition-colors hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
-          >
-            {copy.nav.categories}
-          </a>
-          <a
-            href="#why-us"
-            className="rounded-pill px-3 py-1.5 font-body text-sm font-bold text-cocoa transition-colors hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
-          >
-            Why Nestora
-          </a>
+
+          {/* Top-Level Categories with Dropdowns */}
+          {topCategories.map((cat) => {
+            const children = categories.filter((c) => c.parent_id === cat.id);
+            if (children.length === 0) {
+              return (
+                <Link
+                  key={cat.id}
+                  to={`/category/${cat.slug}`}
+                  className="rounded-pill px-3 py-1.5 font-body text-sm font-bold text-cocoa transition-colors hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                >
+                  {cat.name}
+                </Link>
+              );
+            }
+
+            return (
+              <div
+                key={cat.id}
+                className="relative"
+                onMouseEnter={() => setOpenDropdown(cat.id)}
+                onMouseLeave={() => setOpenDropdown(null)}
+              >
+                <Link
+                  to={`/category/${cat.slug}`}
+                  className="flex items-center gap-1 rounded-pill px-3 py-1.5 font-body text-sm font-bold text-cocoa transition-colors hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                >
+                  <span>{cat.name}</span>
+                  <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                </Link>
+
+                {/* Floating Layer Dropdown: Soft shadow allowed, NO borders, NO gradients */}
+                {openDropdown === cat.id && (
+                  <div className="absolute left-0 top-full z-50 mt-1 min-w-[210px] space-y-1 rounded-2xl bg-cream p-2 shadow-floating">
+                    <Link
+                      to={`/category/${cat.slug}`}
+                      onClick={() => setOpenDropdown(null)}
+                      className="block rounded-xl bg-sand/60 px-3 py-2 text-xs font-bold text-forest transition-colors hover:bg-peach-light"
+                    >
+                      All {cat.name}
+                    </Link>
+                    {children.map((child) => (
+                      <Link
+                        key={child.id}
+                        to={`/category/${child.slug}`}
+                        onClick={() => setOpenDropdown(null)}
+                        className="block rounded-xl px-3 py-2 text-xs font-semibold text-cocoa transition-colors hover:bg-peach-light hover:text-forest"
+                      >
+                        {child.name}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
           <Link
             to="/track-order"
             className="rounded-pill px-3 py-1.5 font-body text-sm font-bold text-cocoa transition-colors hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"

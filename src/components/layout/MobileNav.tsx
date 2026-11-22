@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { X, MessageCircle, MapPin, Truck, User, LogOut, UserPlus } from 'lucide-react';
+import { X, MessageCircle, MapPin, Truck, User, LogOut, UserPlus, ChevronDown, ChevronUp } from 'lucide-react';
 import { brand } from '@/config/brand';
 import { copy } from '@/config/copy';
 import { useCustomerAuth } from '@/hooks/useCustomerAuth';
+import { useCategories } from '@/hooks/useData';
 import { buildWhatsAppLink } from '@/lib/format';
 
 export interface MobileNavProps {
@@ -13,6 +14,14 @@ export interface MobileNavProps {
 
 export const MobileNav: React.FC<MobileNavProps> = ({ isOpen, onClose }) => {
   const { user, activeOrdersCount, signOut } = useCustomerAuth();
+  const { categories } = useCategories();
+  const [expandedCat, setExpandedCat] = useState<string | null>(null);
+
+  const topCategories = categories.filter((c) => !c.parent_id);
+
+  const toggleAccordion = (catId: string) => {
+    setExpandedCat((prev) => (prev === catId ? null : catId));
+  };
   // Lock body scroll when mobile nav is open
   useEffect(() => {
     if (isOpen) {
@@ -141,20 +150,76 @@ export const MobileNav: React.FC<MobileNavProps> = ({ isOpen, onClose }) => {
             >
               {copy.nav.shop}
             </Link>
-            <a
-              href="#categories"
-              onClick={onClose}
-              className="rounded-2xl bg-sand/50 px-4 py-3 font-heading text-base font-bold text-cocoa hover:bg-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
-            >
-              {copy.nav.categories}
-            </a>
-            <a
-              href="#why-us"
-              onClick={onClose}
-              className="rounded-2xl bg-sand/50 px-4 py-3 font-heading text-base font-bold text-cocoa hover:bg-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
-            >
-              Why Nestora
-            </a>
+
+            {/* Top-Level Categories with Accordion */}
+            {topCategories.map((cat) => {
+              const children = categories.filter((c) => c.parent_id === cat.id);
+              if (children.length === 0) {
+                return (
+                  <Link
+                    key={cat.id}
+                    to={`/category/${cat.slug}`}
+                    onClick={onClose}
+                    className="rounded-2xl bg-sand/50 px-4 py-3 font-heading text-base font-bold text-cocoa hover:bg-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                  >
+                    {cat.name}
+                  </Link>
+                );
+              }
+
+              const isExpanded = expandedCat === cat.id;
+
+              return (
+                <div key={cat.id} className="space-y-1">
+                  <div className="flex items-center justify-between rounded-2xl bg-sand/50 px-4 py-3 hover:bg-sand">
+                    <Link
+                      to={`/category/${cat.slug}`}
+                      onClick={onClose}
+                      className="font-heading text-base font-bold text-cocoa focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                    >
+                      {cat.name}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => toggleAccordion(cat.id)}
+                      aria-expanded={isExpanded}
+                      aria-label={`Toggle ${cat.name} subcategories`}
+                      className="flex h-8 w-8 items-center justify-center rounded-xl bg-cream/70 text-cocoa hover:bg-peach-light"
+                    >
+                      {isExpanded ? (
+                        <ChevronUp className="h-4 w-4" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+
+                  {/* Subcategories: Indented solid color blocks, NO borders */}
+                  {isExpanded && (
+                    <div className="ml-4 space-y-1 rounded-2xl bg-peach-light/40 p-2">
+                      <Link
+                        to={`/category/${cat.slug}`}
+                        onClick={onClose}
+                        className="block rounded-xl bg-sand/60 px-3 py-2 text-xs font-bold text-forest hover:bg-peach-light"
+                      >
+                        All {cat.name}
+                      </Link>
+                      {children.map((child) => (
+                        <Link
+                          key={child.id}
+                          to={`/category/${child.slug}`}
+                          onClick={onClose}
+                          className="block rounded-xl px-3 py-2 text-xs font-semibold text-cocoa/90 hover:bg-peach-light hover:text-forest"
+                        >
+                          {child.name}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
             <Link
               to="/track-order"
               onClick={onClose}

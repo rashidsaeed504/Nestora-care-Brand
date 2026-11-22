@@ -45,6 +45,7 @@ export interface Database {
           image_url: string | null;
           sort_order: number;
           is_active: boolean;
+          parent_id: string | null;
           created_at: string;
         };
         Insert: {
@@ -55,6 +56,7 @@ export interface Database {
           image_url?: string | null;
           sort_order?: number;
           is_active?: boolean;
+          parent_id?: string | null;
           created_at?: string;
         };
         Update: {
@@ -65,6 +67,7 @@ export interface Database {
           image_url?: string | null;
           sort_order?: number;
           is_active?: boolean;
+          parent_id?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -151,6 +154,7 @@ export interface Database {
         Row: {
           id: string;
           user_id: string | null;
+          claim_token: string | null;
           order_number: number;
           customer_name: string;
           phone: string;
@@ -173,6 +177,7 @@ export interface Database {
         Insert: {
           id?: string;
           user_id?: string | null;
+          claim_token?: string | null;
           order_number?: never; // generated always as identity
           customer_name: string;
           phone: string;
@@ -195,6 +200,7 @@ export interface Database {
         Update: {
           id?: string;
           user_id?: string | null;
+          claim_token?: string | null;
           order_number?: never;
           customer_name?: string;
           phone?: string;
@@ -332,7 +338,15 @@ export interface Database {
           o_id: string;
           o_number: number;
           o_total: number;
+          o_claim_token: string | null;
         }[];
+      };
+      claim_order: {
+        Args: {
+          p_order_number: number;
+          p_claim_token: string;
+        };
+        Returns: boolean;
       };
       track_order: {
         Args: {
@@ -373,6 +387,18 @@ export interface Database {
           r_delivered_at: string;
         }[];
       };
+      reviewable_items: {
+        Args: Record<string, never>;
+        Returns: {
+          r_order_id: string;
+          r_order_number: number;
+          r_product_id: string;
+          r_product_name: string;
+          r_product_slug: string;
+          r_image: string | null;
+          r_delivered_at: string;
+        }[];
+      };
       mark_review_prompt_seen: {
         Args: {
           p_order_id: string;
@@ -398,6 +424,7 @@ export type ReviewInsert = Database['public']['Tables']['reviews']['Insert'];
 export type ReviewUpdate = Database['public']['Tables']['reviews']['Update'];
 export type ProductReviewStatsRow = Database['public']['Views']['product_review_stats']['Row'];
 export type PendingReviewItem = Database['public']['Functions']['pending_review_items']['Returns'][number];
+export type ReviewableItem = Database['public']['Functions']['reviewable_items']['Returns'][number];
 
 // Explicit columns selected for public reviews
 export interface PublicReview {
