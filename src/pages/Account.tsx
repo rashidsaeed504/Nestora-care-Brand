@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   User,
   Package,
@@ -9,10 +9,13 @@ import {
   CheckCircle2,
   AlertCircle,
   Truck,
-  Sparkles,
+  ArrowRight,
 } from 'lucide-react';
 import { brand } from '@/config/brand';
+import { formatPKR } from '@/lib/format';
 import { useCustomerAuth } from '@/hooks/useCustomerAuth';
+import { useCustomerOrders } from '@/hooks/useCustomerOrders';
+import { CurrentOrderCard } from '@/components/account/CurrentOrderCard';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { SEOHead } from '@/components/seo/SEOHead';
@@ -20,6 +23,7 @@ import { SEOHead } from '@/components/seo/SEOHead';
 export const Account: React.FC = () => {
   const navigate = useNavigate();
   const { user, profile, activeOrdersCount, updateProfile, signOut } = useCustomerAuth();
+  const { activeOrder, orders, isLoading: ordersLoading } = useCustomerOrders(1, 5);
 
   const [activeTab, setActiveTab] = useState<'profile' | 'orders'>('profile');
 
@@ -113,6 +117,9 @@ export const Account: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* Current Order Card at the top of /account (if any active order) */}
+          {activeOrder && <CurrentOrderCard order={activeOrder} />}
 
           {/* Navigation Tabs (Soft Cloud solid pill styling) */}
           <div className="mb-6 flex gap-2">
@@ -235,41 +242,82 @@ export const Account: React.FC = () => {
             <div className="space-y-6">
               {/* Active Orders Summary Card */}
               <div className="rounded-4xl bg-sand p-6 text-cocoa md:p-8">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-peach-light text-forest">
-                    <Truck className="h-6 w-6" />
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-peach-light text-forest">
+                      <Truck className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <h2 className="font-heading text-lg font-bold text-cocoa">
+                        Active Orders ({activeOrdersCount})
+                      </h2>
+                      <p className="text-xs text-cocoa/75">
+                        {activeOrdersCount > 0
+                          ? `You have ${activeOrdersCount} order${activeOrdersCount > 1 ? 's' : ''} currently in progress.`
+                          : 'No active orders in progress right now.'}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h2 className="font-heading text-lg font-bold text-cocoa">
-                      Active Orders ({activeOrdersCount})
-                    </h2>
-                    <p className="text-xs text-cocoa/75">
-                      {activeOrdersCount > 0
-                        ? `You have ${activeOrdersCount} order${activeOrdersCount > 1 ? 's' : ''} currently in progress.`
-                        : 'No active orders in progress right now.'}
-                    </p>
-                  </div>
-                </div>
 
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <Button to="/track-order" variant="secondary" size="sm">
-                    <span>Look Up an Order Number</span>
-                  </Button>
-                  <Button to="/shop" variant="primary" size="sm" icon={<Sparkles className="h-4 w-4" />}>
-                    <span>Browse Essentials</span>
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button to="/account/orders" variant="primary" size="sm" icon={<Package className="h-4 w-4" />}>
+                      <span>View All Orders</span>
+                    </Button>
+                    <Button to="/track-order" variant="secondary" size="sm">
+                      <span>Look Up by Number</span>
+                    </Button>
+                  </div>
                 </div>
               </div>
 
-              {/* Order History Roadmap Card */}
-              <div className="rounded-4xl bg-peach-light/40 p-6 text-cocoa md:p-8">
-                <h3 className="font-heading text-base font-bold text-cocoa">
-                  Connected Account Orders
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-cocoa/80">
-                  Any orders placed while signed in to this account are automatically linked and saved.
-                  Your order history and live delivery timeline are accessible anytime from your account.
-                </p>
+              {/* Recent Orders List Preview */}
+              <div className="rounded-4xl bg-sand p-6 text-cocoa md:p-8">
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="font-heading text-base font-bold text-cocoa">Recent Orders</h3>
+                  <Link
+                    to="/account/orders"
+                    className="flex items-center gap-1 text-xs font-bold text-forest transition-colors hover:underline"
+                  >
+                    <span>Full History</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+
+                {ordersLoading ? (
+                  <div className="py-8 text-center text-xs text-cocoa/60">Loading recent orders...</div>
+                ) : orders.length === 0 ? (
+                  <div className="rounded-3xl bg-cream/60 p-6 text-center text-xs text-cocoa/75">
+                    No orders placed yet with this account.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {orders.slice(0, 3).map((ord) => (
+                      <Link
+                        key={ord.id}
+                        to={`/account/orders/${ord.order_number}`}
+                        className="flex items-center justify-between rounded-3xl bg-cream p-4 text-xs text-cocoa transition-colors hover:bg-peach-light/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                      >
+                        <div className="space-y-0.5">
+                          <span className="font-heading text-sm font-bold">Order #{ord.order_number}</span>
+                          <div className="text-[11px] text-cocoa/60">
+                            {new Date(ord.created_at).toLocaleDateString('en-GB', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-4">
+                          <span className="font-heading text-sm font-bold text-forest">
+                            {formatPKR(ord.total)}
+                          </span>
+                          <ArrowRight className="h-4 w-4 text-cocoa/50" />
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}

@@ -310,6 +310,11 @@ export type CustomerProfileUpdate = Database['public']['Tables']['customer_profi
 export type OrderRow = Database['public']['Tables']['orders']['Row'];
 export type OrderItemRow = Database['public']['Tables']['order_items']['Row'];
 
+// Order with items join type
+export interface OrderWithItems extends OrderRow {
+  order_items: OrderItemRow[];
+}
+
 // Product with category join type
 export interface ProductWithCategory extends ProductRow {
   category?: CategoryRow | null;

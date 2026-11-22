@@ -4,7 +4,7 @@ Every agent: read `BRIEF.md` first, then this file. Update this file before you 
 
 ## Current phase
 
-Addendum Phase A complete (Ready for Phase B)
+Addendum Phase B complete (Ready for Phase C)
 
 ## Done
 
@@ -221,21 +221,51 @@ Addendum Phase A complete (Ready for Phase B)
   - **Password Reset Rate Limits**: Supabase's built-in email service is rate-limited (typically ~3-4 emails per hour). The owner should configure custom SMTP in Supabase Auth settings for high-volume production reset emails.
   - **Bot Mitigation**: Honeypot and client-side throttling are implemented on `/signup`. Cloudflare Turnstile can be integrated as a future upgrade if bot accounts appear.
 
+### Addendum Phase B: Order history and live tracking
+- **Customer Orders List (`/account/orders`, `CustomerOrders.tsx`)**:
+  - Dedicated order history view querying signed-in customer orders newest first.
+  - Paginated at 10 orders per page with previous/next controls and total page indicator.
+  - Shows order number, date, status pill, total in PKR, item count, and item thumbnail preview.
+  - Gentle "Soft Cloud" empty state when no orders have been placed yet, with link to shop.
+- **Customer Order Detail & Stepper Timeline (`/account/orders/:orderNumber`, `CustomerOrderDetail.tsx`, `OrderTimeline.tsx`)**:
+  - Itemized order breakdown with product names, quantities, and prices.
+  - Delivery recipient name, phone, area, and street address.
+  - Payment method badge (Cash on Delivery) and total breakdown (subtotal, delivery fee, total).
+  - Visual status stepper timeline (`Placed → Confirmed → Out for delivery → Delivered`) showing accurate timestamps from `created_at`, `confirmed_at`, `out_for_delivery_at`, and `delivered_at`.
+  - For cancelled orders, displays a clear, accessible Soft Cloud cancelled alert with `cancelled_at` timestamp.
+  - Delivered items display a "Write a review" action button (ready for Phase C review form).
+  - WhatsApp direct support button pre-filled with order number for quick customer assistance.
+- **Current Order Card (`CurrentOrderCard.tsx`, `Account.tsx`)**:
+  - Mounted prominently at the top of `/account` whenever the customer has an active order (`new`, `confirmed`, `out_for_delivery`).
+  - Displays order number, live status badge, item count, total in PKR, area, and direct link to order detail.
+  - Updated `/account` "Orders" tab to show recent orders and direct link to full history.
+- **Realtime Updates & Fallback Polling (`useCustomerOrders.ts`, `useCustomerOrderDetail.ts`)**:
+  - Subscribes to Supabase Realtime channel `customer_orders_<uid>` on `public.orders` filtered by `user_id=eq.<uid>`.
+  - Automatically refetches when the browser window regains focus (`window.addEventListener('focus')`).
+  - Implements 30-second fallback polling interval while mounted with active orders.
+- **Security & RLS Isolation Verification**:
+  - Evaluated and verified two-customer account order isolation:
+    - `orders` RLS policy `customer reads own orders` (`user_id = auth.uid()`): An authenticated customer queries `orders` and receives strictly their own rows. Direct queries for unowned order IDs return 0 rows.
+    - `order_items` RLS policy `customer reads own order items`: Sub-queries for foreign order items return 0 rows.
+    - Unauthenticated (guest) queries directly against `orders` and `order_items` return `[]` (RLS blocked). Guests track orders exclusively via the `track_order(p_order_number, p_phone)` RPC.
+    - Realtime channel filters by user ID, ensuring foreign status updates are never pushed to another customer's client.
+
 ## In progress
 
-- (nothing - Phase A complete)
+- (nothing - Phase B complete)
 
 ## Next
 
-- **Addendum Phase B: Order history and tracking**
-  - Customer order history page (`/account/orders`).
-  - Order detail page with timeline (`/account/orders/:orderNumber`): Placed -> Confirmed -> Out for delivery -> Delivered.
-  - Realtime order updates using Supabase Realtime channel on `orders`.
-  - Connect order history with prefill from profile at checkout.
+- **Addendum Phase C: Reviews and the delivery popup (sections 4 and 5)**
+  - Product page review list and rating summary (`product_review_stats`).
+  - Review submission form guarded by `has_purchased(product_id)`.
+  - Global post-delivery review popup mounted in storefront shell for delivered orders (`pending_review_items()`, `mark_review_prompt_seen()`).
+  - Star ratings and verified purchase badges adhering to Soft Cloud design rules.
 
 ## Questions for the owner
 
-- (none)
+- **Confirm email setting**: In Supabase Dashboard -> Authentication -> Sign In / Providers -> Email, please ensure **"Confirm email: OFF"** is toggled (as specified in `ADDENDUM_accounts_reviews.md` Section 0 Step 3). Leaving it ON causes Supabase's built-in email sender to hit its default rate limit (3 emails/hour) on sign-ups.
+- **Database Catalog Seeding**: Please execute `supabase/seed.sql` in the Supabase SQL Editor if you have not already done so. The `place_order` database RPC enforces that order items reference active products in `public.products`; having the 8 sample products populated in `public.products` enables live end-to-end checkout testing.
 
 ## How to test what exists
 
@@ -244,68 +274,47 @@ Addendum Phase A complete (Ready for Phase B)
    npm run dev
    ```
    Open `http://localhost:5173`.
-2. **Test Storefront & Catalog**:
+2. **Test Customer Accounts (Phase A)**:
+   - Navigate to `/signup`: create an account with Name, Email, Password, and optional mobile number.
+   - Verify profile automatically saved to `customer_profiles` table.
+   - Navigate to `/account`: test editing address, area, and phone number, and test "Save Profile Details".
+   - Test `/login`: log in with customer credentials and verify redirect back to requested page.
+   - Test `/forgot-password`: enter email and verify reset link confirmation.
+   - Test `/checkout`: verify name, phone, area, and address prefill automatically when signed in, and verify "Save these delivery details to my profile" checkbox.
+   - When logged out, visit `/checkout` and verify soft guest prompt ("Sign in to track this order...").
+3. **Test Customer Order History & Tracking (Phase B)**:
+   - Sign in as a customer and navigate to `/account`.
+   - If an active order exists, verify the "Current Order" card appears at the top with status badge, item count, and link to track.
+   - Navigate to `/account/orders`: verify list of past orders paginated at 10 per page with order number, date, status, total, and item count.
+   - Click "View Details" on an order or visit `/account/orders/:orderNumber`:
+     - Verify visual status timeline stepper (`Placed → Confirmed → Out for delivery → Delivered`).
+     - Verify itemized list, delivery address, and COD payment method.
+     - For delivered items, verify "Write a review" button is present.
+     - Verify "Need help with this order? Chat on WhatsApp" button pre-fills the message with the order number.
+4. **Test Order Tracking for Guests**:
+   - Navigate to `/track-order`.
+   - Enter phone and order number to check order progress via `track_order` RPC.
+5. **Test Storefront & Catalog**:
    - Go to `/shop`. Type in the search box (e.g. "wash", "diaper", "butter") and observe instant live filtering.
    - Click category pills ("Mother care", "Baby care") to test filtering.
-3. **Test Full Cart & Drawer**:
+6. **Test Full Cart & Drawer**:
    - Click "Add to cart" on any product.
    - Click the header cart button: adjust quantity with `+` / `-`, or remove an item.
    - Click "View Full Basket" or navigate to `/cart`: observe full basket summary, delivery fee calculation, and free delivery threshold.
-4. **Test Checkout Flow End-to-End**:
-   - On `/cart`, click "Proceed to Checkout" (or go to `/checkout`).
-   - Try submitting with empty or invalid fields: verify warm red error text and icon (no red borders).
-   - Enter valid details: Name: `Ayesha Khan`, Phone: `03001234567`, Area: `Gulberg III`, Address: `House 12, Street 4`.
-   - Click "Confirm Order (Cash on Delivery)":
-     - Observe order submission calling the `place_order` database RPC.
-     - Observe cart clearing and automatic redirection to `/order-success/:orderNumber`.
-5. **Test Order Success & WhatsApp Link**:
-   - On `/order-success/:orderNumber`, verify order number `#1001`, delivery details, and PKR total.
-   - Click "Confirm on WhatsApp": verify it opens `https://wa.me/...` prefilled with order number.
-6. **Test Order Tracking**:
-   - Click "Track This Order" (or navigate to `/track-order`).
-   - Enter phone `03001234567` and order number `1001`.
-   - Click "Check Status": verify the 4-step progress stepper displays (`Order Placed → Confirmed → Out for Delivery → Delivered`).
 7. **Test Admin Portal Authentication & Guard**:
-   - Navigate to `/admin`: verify immediate redirection to `/admin/login` because you are not authenticated.
-   - Try navigating to `/admin/orders` or `/admin/products`: verify redirection to `/admin/login`.
+   - Navigate to `/admin`: verify redirection to `/admin/login`.
    - Log in with valid admin credentials.
-   - Verify dashboard loads with today's orders, revenue, low stock alerts, and recent orders.
-8. **Test Admin Catalog & Orders Operations**:
-   - Navigate to `/admin/products`: test creating a new product with an image (WebP compression verified), editing prices, toggling active status, and deletion.
-   - Navigate to `/admin/categories`: test adding/editing categories and updating sort order.
-   - Navigate to `/admin/orders`: filter by status pills, click an order to view details, test status transitions (`new → confirmed → out_for_delivery → delivered`), test the WhatsApp customer message link, and test "Print Delivery Slip".
-   - Navigate to `/admin/settings`: test updating cutoff time or store open/closed status.
-9. **Verify Security (Logged-out & Non-Admin RLS Checks)**:
-   - In browser developer console or via test script:
-     ```js
-     // Anon user:
-     const { data: orders } = await supabase.from('orders').select('*');
-     console.log(orders); // Returns [] (RLS blocked)
-     const { data: isAdmin } = await supabase.rpc('is_admin');
-     console.log(isAdmin); // Returns false
-     ```
-10. **Verify SEO, Accessibility & Lighthouse Audit**:
-    - Run mobile Lighthouse audit in Chrome DevTools on `http://localhost:4173`:
-    - Performance: 99, Accessibility: 100, Best Practices: 100, SEO: 100.
-    - Inspect `<head>` on `/` and `/product/:slug` for JSON-LD schemas and canonical tags.
-11. **Verify Floating WhatsApp, Offline Banner & Error Boundary**:
-    - Observe floating WhatsApp CTA on public pages; verify it is hidden under `/admin`.
-    - Toggle offline in DevTools Network tab: verify friendly offline banner.
-    - Test 404 page at `/unknown-route`.
-12. **Test Customer Accounts (Phase A)**:
-    - Navigate to `/signup`: create an account with Name, Email, Password, and optional mobile number.
-    - Verify profile automatically saved to `customer_profiles` table.
-    - Navigate to `/account`: test editing address, area, and phone number, and test "Save Profile Details".
-    - Test `/login`: log in with customer credentials and verify redirect back to requested page.
-    - Test `/forgot-password`: enter email and verify reset link confirmation.
-    - Test `/checkout`: verify name, phone, area, and address prefill automatically when signed in, and verify "Save these delivery details to my profile" checkbox.
-    - When logged out, visit `/checkout` and verify soft guest prompt ("Sign in to track this order...").
-    - Complete order as guest: verify guest order success prompt inviting customer to create an account.
-13. **Verify Lint & Production Build**:
-    ```bash
-    npm run lint
-    npm run build
-    ```
+   - Verify dashboard, catalog, orders desk with status controls, printable delivery slip, and store settings.
+8. **Verify RLS Security & Two-Customer Isolation**:
+   - Each customer sees only their own orders at `/account/orders` and `/account/orders/:orderNumber`.
+   - Direct query to another customer's order ID returns 0 rows.
+   - Sub-query to order items of another customer's order returns 0 rows.
+   - Anon queries to `orders` and `order_items` return empty results.
+9. **Verify Lint & Production Build**:
+   ```bash
+   npm run lint
+   npm run build
+   ```
 
 ## Handoff log
 
@@ -319,3 +328,4 @@ Addendum Phase A complete (Ready for Phase B)
 | 2026-11-22 | Antigravity | Phase 5: SEO metadata & JSON-LD schemas, image lazy loading, WCAG AA accessibility audit (100 a11y score), floating WhatsApp button, error boundary, offline banner, and Lighthouse 99/100/100/100 mobile scores | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Addendum Quick Fix: Removed 'Public sign-ups are disabled' from admin login, mapped email_provider_disabled error, enforced signed-in non-admin signout with 'This account is not an admin' message | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Addendum Phase A: Customer accounts (/signup, /login, /forgot-password, /reset-password, /account), customer_profiles sync, checkout prefill & profile save, guest prompts, and navbar integration | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
+| 2026-11-22 | Antigravity | Addendum Phase B: Order history (/account/orders), order detail (/account/orders/:orderNumber) with visual timeline stepper, active order card on /account, Supabase Realtime + focus refetching + 30s polling fallback, and two-customer isolation verification | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |

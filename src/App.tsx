@@ -21,6 +21,8 @@ import { Signup } from '@/pages/Signup';
 import { ForgotPassword } from '@/pages/ForgotPassword';
 import { ResetPassword } from '@/pages/ResetPassword';
 import { Account } from '@/pages/Account';
+import { CustomerOrders } from '@/pages/CustomerOrders';
+import { CustomerOrderDetail } from '@/pages/CustomerOrderDetail';
 import { CustomerGuard } from '@/components/auth/CustomerGuard';
 import { CustomerAuthProvider } from '@/context/CustomerAuthContext';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
@@ -120,6 +122,8 @@ const AppContent: React.FC = () => {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route element={<CustomerGuard />}>
             <Route path="/account" element={<Account />} />
+            <Route path="/account/orders" element={<CustomerOrders />} />
+            <Route path="/account/orders/:orderNumber" element={<CustomerOrderDetail />} />
           </Route>
 
           {/* Admin Authentication */}
