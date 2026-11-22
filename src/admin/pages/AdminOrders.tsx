@@ -422,20 +422,20 @@ export const AdminOrders: React.FC = () => {
 
               {/* Actions: WhatsApp & Printable Delivery Slip */}
               <div className="space-y-2">
-                <a
+                <Button
                   href={buildWhatsAppLink(
                     selectedOrder.phone,
                     `Hi ${selectedOrder.customer_name}, this is Nestora care team regarding your order #${selectedOrder.order_number}.`
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block"
+                  variant="primary"
+                  size="md"
+                  fullWidth
+                  icon={<MessageCircle className="h-4 w-4" />}
                 >
-                  <Button variant="primary" size="md" fullWidth>
-                    <MessageCircle className="h-4 w-4" />
-                    <span>Message Customer on WhatsApp</span>
-                  </Button>
-                </a>
+                  <span>Message Customer on WhatsApp</span>
+                </Button>
 
                 <Button
                   variant="sand"

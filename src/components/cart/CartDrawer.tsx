@@ -105,8 +105,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                          aria-label="Decrease quantity"
-                          className="flex h-5 w-5 items-center justify-center rounded-full text-cocoa hover:text-forest"
+                          aria-label={`Decrease quantity of ${item.name}`}
+                          className="flex h-5 w-5 items-center justify-center rounded-full text-cocoa hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
                         >
                           <Minus className="h-3 w-3" />
                         </button>
@@ -115,8 +115,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                           type="button"
                           onClick={() => updateQuantity(item.id, item.quantity + 1)}
                           disabled={item.quantity >= item.maxStock}
-                          aria-label="Increase quantity"
-                          className="flex h-5 w-5 items-center justify-center rounded-full text-cocoa hover:text-forest disabled:opacity-30"
+                          aria-label={`Increase quantity of ${item.name}`}
+                          className="flex h-5 w-5 items-center justify-center rounded-full text-cocoa hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest disabled:opacity-30"
                         >
                           <Plus className="h-3 w-3" />
                         </button>
@@ -126,7 +126,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                         type="button"
                         onClick={() => removeItem(item.id)}
                         aria-label={`Remove ${item.name} from basket`}
-                        className="flex h-6 w-6 items-center justify-center rounded-full text-cocoa/40 transition-colors hover:text-[#B33A3A]"
+                        className="flex h-6 w-6 items-center justify-center rounded-full text-cocoa/60 transition-colors hover:text-[#B33A3A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -142,13 +142,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
         {items.length > 0 && (
           <div className="space-y-4 rounded-3xl bg-sand p-5">
             <div className="flex items-center justify-between text-sm">
-              <span className="font-semibold text-cocoa/75">{copy.cart.subtotal}</span>
+              <span className="font-semibold text-cocoa/85">{copy.cart.subtotal}</span>
               <span className="font-heading text-lg font-bold text-forest">
                 {formatPKR(subtotal)}
               </span>
             </div>
 
-            <p className="text-center text-[11px] text-cocoa/70">
+            <p className="text-center text-[11px] text-cocoa/80">
               Delivery fee calculated at checkout • Same-day Lahore delivery
             </p>
 

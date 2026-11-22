@@ -71,12 +71,14 @@ export const AdminProducts: React.FC = () => {
           </h1>
         </div>
 
-        <Link to="/admin/products/new">
-          <Button variant="primary" size="md">
-            <Plus className="h-4 w-4" />
-            <span>Create Product</span>
-          </Button>
-        </Link>
+        <Button
+          to="/admin/products/new"
+          variant="primary"
+          size="md"
+          icon={<Plus className="h-4 w-4" />}
+        >
+          <span>Create Product</span>
+        </Button>
       </div>
 
       {actionError && (

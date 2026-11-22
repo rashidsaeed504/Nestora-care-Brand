@@ -6,6 +6,7 @@ import { useSettings } from '@/hooks/useData';
 import { formatPKR } from '@/lib/format';
 import { copy } from '@/config/copy';
 import { Button } from '@/components/ui/Button';
+import { SEOHead } from '@/components/seo/SEOHead';
 
 export const CartPage: React.FC = () => {
   const { items, updateQuantity, removeItem, clearCart, getSubtotal } = useCartStore();
@@ -24,6 +25,10 @@ export const CartPage: React.FC = () => {
   if (items.length === 0) {
     return (
       <div className="bg-cream py-16 text-center md:py-28">
+        <SEOHead
+          title="Shopping Basket"
+          description="Your shopping basket is currently empty. Shop gentle mother and baby care products in Lahore."
+        />
         <div className="mx-auto max-w-md px-4">
           <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-peach-light text-forest">
             <ShoppingBag className="h-12 w-12" />
@@ -31,12 +36,14 @@ export const CartPage: React.FC = () => {
           <h1 className="font-heading text-3xl font-bold text-cocoa">{copy.cart.emptyTitle}</h1>
           <p className="mt-3 text-sm leading-relaxed text-cocoa/80">{copy.cart.emptySubtext}</p>
           <div className="mt-8">
-            <Link to="/shop">
-              <Button variant="primary" size="lg">
-                <span>{copy.common.shopNow}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+            <Button
+              to="/shop"
+              variant="primary"
+              size="lg"
+              icon={<ArrowRight className="h-4 w-4" />}
+            >
+              <span>{copy.common.shopNow}</span>
+            </Button>
           </div>
         </div>
       </div>
@@ -45,15 +52,16 @@ export const CartPage: React.FC = () => {
 
   return (
     <div className="bg-cream py-8 md:py-16">
+      <SEOHead
+        title="Shopping Basket"
+        description="Review your items before Cash on Delivery checkout."
+      />
       <div className="mx-auto max-w-6xl px-4 md:px-8">
         {/* Back Link */}
         <div className="mb-6">
-          <Link to="/shop">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="h-4 w-4" />
-              <span>{copy.common.continueShopping}</span>
-            </Button>
-          </Link>
+          <Button to="/shop" variant="ghost" size="sm" icon={<ArrowLeft className="h-4 w-4" />}>
+            <span>{copy.common.continueShopping}</span>
+          </Button>
         </div>
 
         <div className="mb-8 flex items-baseline justify-between">
@@ -84,6 +92,10 @@ export const CartPage: React.FC = () => {
                   <img
                     src={item.imageUrl || '/placeholder-baby-wash.svg'}
                     alt={item.name}
+                    width={80}
+                    height={80}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-contain"
                   />
                 </div>
@@ -176,12 +188,15 @@ export const CartPage: React.FC = () => {
                 </p>
               </div>
 
-              <Link to="/checkout" className="block">
-                <Button variant="primary" size="lg" fullWidth>
-                  <span>{copy.cart.checkoutButton}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
+              <Button
+                to="/checkout"
+                variant="primary"
+                size="lg"
+                fullWidth
+                icon={<ArrowRight className="h-4 w-4" />}
+              >
+                <span>{copy.cart.checkoutButton}</span>
+              </Button>
             </div>
           </div>
         </div>

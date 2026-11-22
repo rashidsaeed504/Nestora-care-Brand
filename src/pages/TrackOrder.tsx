@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ArrowLeft, Search, Truck, CheckCircle2, AlertCircle, MessageCircle } from 'lucide-react';
 import { copy } from '@/config/copy';
 import { brand } from '@/config/brand';
@@ -14,6 +13,7 @@ import {
 } from '@/lib/format';
 import { trackOrderLookup, type TrackOrderOutput } from '@/lib/api';
 import { useOrderStore } from '@/store/order';
+import { SEOHead } from '@/components/seo/SEOHead';
 
 export const TrackOrder: React.FC = () => {
   const [orderNumber, setOrderNumber] = useState('');
@@ -116,14 +116,19 @@ export const TrackOrder: React.FC = () => {
 
   return (
     <div className="bg-cream py-10 md:py-16">
+      <SEOHead
+        title="Track Your Order | Lahore"
+        description="Track your Nestora order status in real-time. Enter your order number and mobile number to see delivery progress."
+        breadcrumbs={[
+          { name: 'Home', item: '/' },
+          { name: 'Track Order', item: '/track-order' },
+        ]}
+      />
       <div className="mx-auto max-w-2xl px-4 md:px-8">
         <div className="mb-6">
-          <Link to="/">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="h-4 w-4" />
-              <span>{copy.common.backToHome}</span>
-            </Button>
-          </Link>
+          <Button to="/" variant="ghost" size="sm" icon={<ArrowLeft className="h-4 w-4" />}>
+            <span>{copy.common.backToHome}</span>
+          </Button>
         </div>
 
         <div className="rounded-4xl bg-sand p-6 md:p-10">
@@ -277,18 +282,17 @@ export const TrackOrder: React.FC = () => {
                 We could not find an order matching #{orderNumber} for phone number {phone}. Please
                 verify your details or contact us directly on WhatsApp.
               </p>
-              <div className="pt-2">
-                <a
+              <div className="flex justify-center pt-2">
+                <Button
                   href={whatsAppLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex"
+                  variant="primary"
+                  size="sm"
+                  icon={<MessageCircle className="h-4 w-4" />}
                 >
-                  <Button variant="primary" size="sm">
-                    <MessageCircle className="h-4 w-4" />
-                    <span>Inquire on WhatsApp</span>
-                  </Button>
-                </a>
+                  <span>Inquire on WhatsApp</span>
+                </Button>
               </div>
             </div>
           )}

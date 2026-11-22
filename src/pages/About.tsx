@@ -1,21 +1,26 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { ArrowLeft, Heart, ShieldCheck, Truck, Sparkles } from 'lucide-react';
 import { copy } from '@/config/copy';
 import { brand } from '@/config/brand';
 import { Button } from '@/components/ui/Button';
+import { SEOHead } from '@/components/seo/SEOHead';
 
 export const About: React.FC = () => {
   return (
     <div className="bg-cream py-10 md:py-20">
+      <SEOHead
+        title="About Nestora | Mother & Baby Care Lahore"
+        description="Learn about Nestora's gentle mission in Lahore: genuine mother and baby care essentials delivered same-day by our own local team."
+        breadcrumbs={[
+          { name: 'Home', item: '/' },
+          { name: 'About Us', item: '/about' },
+        ]}
+      />
       <div className="mx-auto max-w-4xl px-4 md:px-8">
         <div className="mb-6">
-          <Link to="/">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="h-4 w-4" />
-              <span>{copy.common.backToHome}</span>
-            </Button>
-          </Link>
+          <Button to="/" variant="ghost" size="sm" icon={<ArrowLeft className="h-4 w-4" />}>
+            <span>{copy.common.backToHome}</span>
+          </Button>
         </div>
 
         <div className="mb-12 text-center">
@@ -75,11 +80,9 @@ export const About: React.FC = () => {
         </div>
 
         <div className="text-center">
-          <Link to="/shop">
-            <Button variant="primary" size="lg">
-              <span>{copy.common.shopNow}</span>
-            </Button>
-          </Link>
+          <Button to="/shop" variant="primary" size="lg">
+            <span>{copy.common.shopNow}</span>
+          </Button>
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { CheckCircle2, MessageCircle, Truck, ArrowRight, ShoppingBag } from 'lucide-react';
 import { copy } from '@/config/copy';
 import { brand } from '@/config/brand';
@@ -7,6 +7,7 @@ import { useOrderStore } from '@/store/order';
 import { useSettings } from '@/hooks/useData';
 import { formatPKR, buildWhatsAppLink } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
+import { SEOHead } from '@/components/seo/SEOHead';
 
 export const OrderSuccess: React.FC = () => {
   const { orderNumber } = useParams<{ orderNumber: string }>();
@@ -21,6 +22,10 @@ export const OrderSuccess: React.FC = () => {
 
   return (
     <div className="bg-cream py-10 md:py-20">
+      <SEOHead
+        title={`Order #${num} Confirmed`}
+        description="Your Nestora mother and baby care order is confirmed for same-day delivery in Lahore."
+      />
       <div className="mx-auto max-w-2xl px-4 md:px-8">
         <div className="rounded-4xl bg-sand p-6 text-center md:p-10">
           {/* Success Icon */}
@@ -60,17 +65,17 @@ export const OrderSuccess: React.FC = () => {
               Send your order number to our local Lahore team on WhatsApp for immediate dispatch
               confirmation.
             </p>
-            <a
+            <Button
               href={whatsAppLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex w-full sm:w-auto"
+              variant="primary"
+              size="lg"
+              className="w-full sm:w-auto"
+              icon={<MessageCircle className="h-5 w-5" />}
             >
-              <Button variant="primary" size="lg" fullWidth>
-                <MessageCircle className="h-5 w-5" />
-                <span>{copy.orderSuccess.whatsAppConfirmCta}</span>
-              </Button>
-            </a>
+              <span>{copy.orderSuccess.whatsAppConfirmCta}</span>
+            </Button>
           </div>
 
           {/* Order Details Breakdown if available */}
@@ -111,20 +116,14 @@ export const OrderSuccess: React.FC = () => {
 
           {/* Actions */}
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link to="/track-order" className="w-full sm:w-auto">
-              <Button variant="sand" size="md" fullWidth>
-                <Truck className="h-4 w-4" />
-                <span>Track This Order</span>
-              </Button>
-            </Link>
+            <Button to="/track-order" variant="sand" size="md" icon={<Truck className="h-4 w-4" />}>
+              <span>Track This Order</span>
+            </Button>
 
-            <Link to="/shop" className="w-full sm:w-auto">
-              <Button variant="ghost" size="md" fullWidth>
-                <ShoppingBag className="h-4 w-4" />
-                <span>Continue Shopping</span>
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+            <Button to="/shop" variant="ghost" size="md" icon={<ShoppingBag className="h-4 w-4" />}>
+              <span>Continue Shopping</span>
+              <ArrowRight className="h-4 w-4" />
+            </Button>
           </div>
         </div>
       </div>

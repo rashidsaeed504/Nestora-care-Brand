@@ -1,10 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import { ArrowLeft, Search, X } from 'lucide-react';
 import { copy } from '@/config/copy';
 import { useCategories, useProducts } from '@/hooks/useData';
 import { ProductCard } from '@/components/ui/ProductCard';
 import { Button } from '@/components/ui/Button';
+import { SEOHead } from '@/components/seo/SEOHead';
 
 export const Shop: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -28,15 +28,20 @@ export const Shop: React.FC = () => {
 
   return (
     <div className="bg-cream py-8 md:py-16">
+      <SEOHead
+        title="Shop Mother & Baby Care Products | Lahore"
+        description="Browse gentle baby skincare, organic cotton diapers, soothing formula, and mother maternity care essentials with same-day hand delivery in Lahore."
+        breadcrumbs={[
+          { name: 'Home', item: '/' },
+          { name: 'Shop', item: '/shop' },
+        ]}
+      />
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         {/* Breadcrumb / Back button */}
         <div className="mb-6">
-          <Link to="/">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="h-4 w-4" />
-              <span>{copy.common.backToHome}</span>
-            </Button>
-          </Link>
+          <Button to="/" variant="ghost" size="sm" icon={<ArrowLeft className="h-4 w-4" />}>
+            <span>{copy.common.backToHome}</span>
+          </Button>
         </div>
 
         <div className="mb-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">

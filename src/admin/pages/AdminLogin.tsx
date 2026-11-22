@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { ShieldCheck, Lock, Mail, ArrowLeft, AlertCircle } from 'lucide-react';
 import { brand } from '@/config/brand';
 import { useAdminAuth } from '@/admin/lib/useAdminAuth';
@@ -43,12 +43,9 @@ export const AdminLogin: React.FC = () => {
       <div className="w-full max-w-md">
         {/* Back Link */}
         <div className="mb-6">
-          <Link to="/">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="h-4 w-4" />
-              <span>Back to Storefront</span>
-            </Button>
-          </Link>
+          <Button to="/" variant="ghost" size="sm" icon={<ArrowLeft className="h-4 w-4" />}>
+            <span>Back to Storefront</span>
+          </Button>
         </div>
 
         {/* Card */}

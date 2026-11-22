@@ -48,9 +48,9 @@ export const Footer: React.FC = () => {
 
           {/* Col 2: Quick Links */}
           <div>
-            <h4 className="mb-3 font-heading text-base font-bold text-cocoa">
+            <h3 className="mb-3 font-heading text-base font-bold text-cocoa">
               {copy.footer.quickLinks}
-            </h4>
+            </h3>
             <ul className="space-y-2.5 text-sm">
               <li>
                 <Link
@@ -97,10 +97,10 @@ export const Footer: React.FC = () => {
 
           {/* Col 3: Customer Care & Policies */}
           <div>
-            <h4 className="mb-3 font-heading text-base font-bold text-cocoa">
+            <h3 className="mb-3 font-heading text-base font-bold text-cocoa">
               {copy.footer.customerCare}
-            </h4>
-            <ul className="space-y-2.5 text-sm text-cocoa/80">
+            </h3>
+            <ul className="space-y-2.5 text-sm text-cocoa/85">
               <li className="flex items-center gap-2">
                 <Clock className="h-4 w-4 shrink-0 text-forest" />
                 <span>Orders before 6 PM delivered today</span>
@@ -116,7 +116,7 @@ export const Footer: React.FC = () => {
               <li className="pt-1">
                 <Link
                   to="/policies"
-                  className="rounded text-cocoa/80 transition-colors hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                  className="rounded text-cocoa/85 transition-colors hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
                 >
                   Delivery &amp; Returns Policy
                 </Link>
@@ -124,7 +124,7 @@ export const Footer: React.FC = () => {
               <li>
                 <Link
                   to="/contact"
-                  className="rounded text-cocoa/80 transition-colors hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                  className="rounded text-cocoa/85 transition-colors hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
                 >
                   Contact Care Team
                 </Link>
@@ -134,8 +134,8 @@ export const Footer: React.FC = () => {
 
           {/* Col 4: Direct WhatsApp Support */}
           <div className="space-y-3">
-            <h4 className="font-heading text-base font-bold text-cocoa">Need assistance?</h4>
-            <p className="text-xs leading-relaxed text-cocoa/75">
+            <h3 className="font-heading text-base font-bold text-cocoa">Need assistance?</h3>
+            <p className="text-xs leading-relaxed text-cocoa/85">
               Message our friendly care team directly on WhatsApp for baby care product questions or
               order inquiries.
             </p>
@@ -152,7 +152,7 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Bottom Bar: Copyright & Soft pill note */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-none pt-6 text-center text-xs text-cocoa/70 md:flex-row md:text-left">
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-none pt-6 text-center text-xs text-cocoa/80 md:flex-row md:text-left">
           <p>
             &copy; {currentYear} {brand.name}. {copy.footer.copyright}
           </p>

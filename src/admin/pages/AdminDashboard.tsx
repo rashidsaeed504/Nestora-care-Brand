@@ -49,18 +49,22 @@ export const AdminDashboard: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <Link to="/admin/products/new">
-            <Button variant="primary" size="md">
-              <Plus className="h-4 w-4" />
-              <span>Add Product</span>
-            </Button>
-          </Link>
-          <Link to="/admin/orders">
-            <Button variant="secondary" size="md">
-              <span>View Orders</span>
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </Link>
+          <Button
+            to="/admin/products/new"
+            variant="primary"
+            size="md"
+            icon={<Plus className="h-4 w-4" />}
+          >
+            <span>Add Product</span>
+          </Button>
+          <Button
+            to="/admin/orders"
+            variant="secondary"
+            size="md"
+            icon={<ArrowRight className="h-4 w-4" />}
+          >
+            <span>View Orders</span>
+          </Button>
         </div>
       </div>
 

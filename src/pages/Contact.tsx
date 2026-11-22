@@ -1,10 +1,10 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { ArrowLeft, MessageCircle, MapPin, Clock, Phone, Mail } from 'lucide-react';
 import { copy } from '@/config/copy';
 import { brand } from '@/config/brand';
 import { buildWhatsAppLink } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
+import { SEOHead } from '@/components/seo/SEOHead';
 
 export const Contact: React.FC = () => {
   const whatsAppLink = buildWhatsAppLink(
@@ -14,14 +14,19 @@ export const Contact: React.FC = () => {
 
   return (
     <div className="bg-cream py-10 md:py-20">
+      <SEOHead
+        title="Contact Care Team | Lahore"
+        description="Get in touch with Nestora's mother & baby care team in Lahore. Direct WhatsApp assistance and phone support daily."
+        breadcrumbs={[
+          { name: 'Home', item: '/' },
+          { name: 'Contact', item: '/contact' },
+        ]}
+      />
       <div className="mx-auto max-w-4xl px-4 md:px-8">
         <div className="mb-6">
-          <Link to="/">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="h-4 w-4" />
-              <span>{copy.common.backToHome}</span>
-            </Button>
-          </Link>
+          <Button to="/" variant="ghost" size="sm" icon={<ArrowLeft className="h-4 w-4" />}>
+            <span>{copy.common.backToHome}</span>
+          </Button>
         </div>
 
         <div className="mb-12 text-center">
@@ -104,13 +109,18 @@ export const Contact: React.FC = () => {
             </div>
 
             <div className="mt-8">
-              <a href={whatsAppLink} target="_blank" rel="noopener noreferrer" className="block">
-                <Button variant="primary" size="lg" fullWidth>
-                  <MessageCircle className="h-5 w-5" />
-                  <span>Start WhatsApp Chat</span>
-                </Button>
-              </a>
-              <p className="mt-2 text-[11px] text-cocoa/60">
+              <Button
+                href={whatsAppLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="primary"
+                size="lg"
+                fullWidth
+                icon={<MessageCircle className="h-5 w-5" />}
+              >
+                <span>Start WhatsApp Chat</span>
+              </Button>
+              <p className="mt-2 text-xs text-cocoa/80">
                 Available daily across all Lahore sectors
               </p>
             </div>

@@ -1,10 +1,11 @@
 import React from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useCategories, useProducts } from '@/hooks/useData';
 import { ProductCard } from '@/components/ui/ProductCard';
 import { Button } from '@/components/ui/Button';
 import { copy } from '@/config/copy';
+import { SEOHead } from '@/components/seo/SEOHead';
 
 export const CategoryPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -14,17 +15,27 @@ export const CategoryPage: React.FC = () => {
   });
 
   const category = categories.find((c) => c.slug === slug);
+  const categoryTitle = category ? category.name : 'Care Products';
 
   return (
     <div className="bg-cream py-10 md:py-16">
+      <SEOHead
+        title={`${categoryTitle} | Lahore`}
+        description={
+          category?.description ||
+          `Gentle ${categoryTitle.toLowerCase()} essentials delivered same-day in Lahore.`
+        }
+        breadcrumbs={[
+          { name: 'Home', item: '/' },
+          { name: 'Shop', item: '/shop' },
+          { name: categoryTitle, item: `/category/${slug}` },
+        ]}
+      />
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         <div className="mb-6">
-          <Link to="/">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="h-4 w-4" />
-              <span>{copy.common.backToHome}</span>
-            </Button>
-          </Link>
+          <Button to="/" variant="ghost" size="sm" icon={<ArrowLeft className="h-4 w-4" />}>
+            <span>{copy.common.backToHome}</span>
+          </Button>
         </div>
 
         <div className="mb-10 text-center sm:text-left">
@@ -69,11 +80,9 @@ export const CategoryPage: React.FC = () => {
               No products available in this category yet.
             </p>
             <div className="mt-4">
-              <Link to="/shop">
-                <Button variant="primary" size="md">
-                  Browse All Products
-                </Button>
-              </Link>
+              <Button to="/shop" variant="primary" size="md">
+                Browse All Products
+              </Button>
             </div>
           </div>
         )}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save, AlertCircle } from 'lucide-react';
 import {
   createProduct,
@@ -141,12 +141,14 @@ export const AdminProductForm: React.FC = () => {
     <div className="max-w-3xl space-y-6">
       {/* Back button */}
       <div>
-        <Link to="/admin/products">
-          <Button variant="ghost" size="sm">
-            <ArrowLeft className="h-4 w-4" />
-            <span>Back to Products</span>
-          </Button>
-        </Link>
+        <Button
+          to="/admin/products"
+          variant="ghost"
+          size="sm"
+          icon={<ArrowLeft className="h-4 w-4" />}
+        >
+          <span>Back to Products</span>
+        </Button>
       </div>
 
       <div className="rounded-4xl bg-sand p-6 text-cocoa md:p-10">

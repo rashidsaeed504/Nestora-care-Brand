@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'sand';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -9,6 +10,10 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   fullWidth?: boolean;
   children: React.ReactNode;
   icon?: React.ReactNode;
+  to?: string;
+  href?: string;
+  target?: string;
+  rel?: string;
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -21,6 +26,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       icon,
       className = '',
       disabled,
+      to,
+      href,
+      target,
+      rel,
       ...props
     },
     ref
@@ -43,16 +52,34 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     };
 
     const widthClass = fullWidth ? 'w-full' : '';
+    const combinedClasses = `${baseClasses} ${variantClasses[variant]} ${sizeClasses[size]} ${widthClass} ${className}`;
 
-    return (
-      <button
-        ref={ref}
-        disabled={disabled}
-        className={`${baseClasses} ${variantClasses[variant]} ${sizeClasses[size]} ${widthClass} ${className}`}
-        {...props}
-      >
+    const content = (
+      <>
         {icon && <span className="inline-flex shrink-0">{icon}</span>}
         <span>{children}</span>
+      </>
+    );
+
+    if (to) {
+      return (
+        <Link to={to} className={combinedClasses}>
+          {content}
+        </Link>
+      );
+    }
+
+    if (href) {
+      return (
+        <a href={href} target={target} rel={rel} className={combinedClasses}>
+          {content}
+        </a>
+      );
+    }
+
+    return (
+      <button ref={ref} disabled={disabled} className={combinedClasses} {...props}>
+        {content}
       </button>
     );
   }

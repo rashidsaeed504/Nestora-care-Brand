@@ -75,7 +75,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <img
             src={imageUrl}
             alt={name}
+            width={300}
+            height={300}
             loading="lazy"
+            decoding="async"
             className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
           />
         </div>
@@ -85,7 +88,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       <div className="mt-4 flex flex-1 flex-col justify-between">
         <div>
           {categoryName && (
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-cocoa/60">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-cocoa/85">
               {categoryName}
             </span>
           )}
@@ -105,7 +108,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <div className="flex flex-col">
             <span className="font-heading text-lg font-bold text-forest">{formatPKR(price)}</span>
             {compareAtPrice && compareAtPrice > price && (
-              <span className="text-xs font-semibold text-cocoa/40 line-through">
+              <span className="text-xs font-semibold text-cocoa/75 line-through">
                 {formatPKR(compareAtPrice)}
               </span>
             )}
@@ -115,7 +118,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             type="button"
             onClick={handleAddToCart}
             disabled={stock <= 0}
-            aria-label={`Add ${name} to cart`}
+            aria-label={justAdded ? copy.common.addedToCart : `Add to Cart: ${name}`}
             className={`inline-flex select-none items-center gap-1.5 rounded-pill px-4 py-2 text-xs font-bold transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${
               justAdded
                 ? 'scale-95 bg-forest text-cream'

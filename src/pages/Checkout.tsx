@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,6 +13,7 @@ import { useSettings } from '@/hooks/useData';
 import { placeOrder } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { SEOHead } from '@/components/seo/SEOHead';
 
 const checkoutSchema = z.object({
   name: z
@@ -156,17 +157,19 @@ export const Checkout: React.FC = () => {
   if (items.length === 0) {
     return (
       <div className="bg-cream py-16 text-center md:py-28">
+        <SEOHead
+          title="Checkout"
+          description="Complete your Cash on Delivery order with Nestora."
+        />
         <div className="mx-auto max-w-md px-4">
           <h1 className="font-heading text-3xl font-bold text-cocoa">Your Basket is Empty</h1>
           <p className="mt-3 text-sm text-cocoa/80">
             Please add essentials to your basket before proceeding to checkout.
           </p>
           <div className="mt-8">
-            <Link to="/shop">
-              <Button variant="primary" size="lg">
-                <span>{copy.common.shopNow}</span>
-              </Button>
-            </Link>
+            <Button to="/shop" variant="primary" size="lg">
+              <span>{copy.common.shopNow}</span>
+            </Button>
           </div>
         </div>
       </div>
@@ -175,15 +178,16 @@ export const Checkout: React.FC = () => {
 
   return (
     <div className="bg-cream py-8 md:py-16">
+      <SEOHead
+        title="Checkout | Cash on Delivery Lahore"
+        description="Fast, secure Cash on Delivery checkout for Lahore mothers and babies."
+      />
       <div className="mx-auto max-w-5xl px-4 md:px-8">
         {/* Back button */}
         <div className="mb-6">
-          <Link to="/cart">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="h-4 w-4" />
-              <span>Back to Basket</span>
-            </Button>
-          </Link>
+          <Button to="/cart" variant="ghost" size="sm" icon={<ArrowLeft className="h-4 w-4" />}>
+            <span>Back to Basket</span>
+          </Button>
         </div>
 
         <div className="mb-8">

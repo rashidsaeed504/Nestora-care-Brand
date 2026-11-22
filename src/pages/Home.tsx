@@ -1,5 +1,4 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   Sparkles,
@@ -20,6 +19,7 @@ import { ProductCard } from '@/components/ui/ProductCard';
 import { CloudDivider } from '@/components/ui/CloudDivider';
 import { CloudShape, MoonShape } from '@/components/ui/DecorativeShapes';
 import { buildWhatsAppLink } from '@/lib/format';
+import { SEOHead } from '@/components/seo/SEOHead';
 
 export const Home: React.FC = () => {
   const { categories, loading: categoriesLoading } = useCategories();
@@ -63,6 +63,10 @@ export const Home: React.FC = () => {
 
   return (
     <div className="bg-cream">
+      <SEOHead
+        title="Mother & Baby Care Lahore | Same-Day Delivery"
+        description="Mother and baby care essentials delivered same-day in Lahore. Gentle baby wash, wipes, maternity butter, and formula with Cash on Delivery."
+      />
       {/* =========================================================================
           1. HERO SECTION: Peach block with cloud and moon shapes, one clear promise
           ========================================================================= */}
@@ -98,18 +102,14 @@ export const Home: React.FC = () => {
 
           {/* Action CTAs */}
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5 sm:gap-4">
-            <Link to="/shop">
-              <Button variant="primary" size="lg">
-                <span>{copy.home.heroCta}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+            <Button to="/shop" variant="primary" size="lg">
+              <span>{copy.home.heroCta}</span>
+              <ArrowRight className="h-4 w-4" />
+            </Button>
 
-            <a href="#categories">
-              <Button variant="sand" size="lg">
-                <span>Browse Categories</span>
-              </Button>
-            </a>
+            <Button href="#categories" variant="sand" size="lg">
+              <span>Browse Categories</span>
+            </Button>
           </div>
 
           {/* Fast Features Pill Strip */}
@@ -190,12 +190,10 @@ export const Home: React.FC = () => {
               <p className="mt-2 text-sm text-cocoa/80">{copy.home.featuredSubheading}</p>
             </div>
 
-            <Link to="/shop">
-              <Button variant="secondary" size="md">
-                <span>View All Products</span>
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+            <Button to="/shop" variant="secondary" size="md">
+              <span>View All Products</span>
+              <ArrowRight className="h-4 w-4" />
+            </Button>
           </div>
 
           {/* Product Cards Grid with live data */}
@@ -256,22 +254,19 @@ export const Home: React.FC = () => {
           </p>
 
           <div className="mt-8 flex flex-wrap justify-center gap-4">
-            <Link to="/shop">
-              <Button variant="primary" size="lg">
-                <span>{copy.common.orderNow}</span>
-              </Button>
-            </Link>
-            <a
+            <Button to="/shop" variant="primary" size="lg">
+              <span>{copy.common.orderNow}</span>
+            </Button>
+            <Button
               href={whatsAppLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex"
+              variant="secondary"
+              size="lg"
             >
-              <Button variant="secondary" size="lg">
-                <MessageCircle className="h-4 w-4" />
-                <span>Ask on WhatsApp</span>
-              </Button>
-            </a>
+              <MessageCircle className="h-4 w-4" />
+              <span>Ask on WhatsApp</span>
+            </Button>
           </div>
         </div>
 
@@ -315,8 +310,8 @@ export const Home: React.FC = () => {
                       {point.description}
                     </p>
                   </div>
-                  <div className="mt-6 flex items-center gap-1.5 text-xs font-bold text-forest">
-                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <div className="mt-6 flex items-center gap-1.5 text-xs font-bold text-cocoa">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-forest" />
                     <span>Nestora Guarantee</span>
                   </div>
                 </div>
@@ -342,20 +337,19 @@ export const Home: React.FC = () => {
               {copy.home.whatsAppStripText} Need advice on baby sizing, product suitability, or
               immediate delivery status? We are always here to help.
             </p>
-            <div className="mt-6">
-              <a
+            <div className="mt-6 flex justify-center">
+              <Button
                 href={whatsAppLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex"
+                variant="primary"
+                size="lg"
               >
-                <Button variant="primary" size="lg">
-                  <MessageCircle className="h-5 w-5" />
-                  <span>
-                    {copy.home.whatsAppButton} ({whatsAppNumber})
-                  </span>
-                </Button>
-              </a>
+                <MessageCircle className="h-5 w-5" />
+                <span>
+                  {copy.home.whatsAppButton} ({whatsAppNumber})
+                </span>
+              </Button>
             </div>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { ArrowLeft, Check, ShoppingBag, Truck, ShieldCheck, Heart } from 'lucide-react';
 import { useProduct, useSettings } from '@/hooks/useData';
 import { formatPKR } from '@/lib/format';
@@ -8,6 +8,7 @@ import { brand } from '@/config/brand';
 import { useCartStore } from '@/store/cart';
 import { Button } from '@/components/ui/Button';
 import { Pill } from '@/components/ui/Pill';
+import { SEOHead } from '@/components/seo/SEOHead';
 
 export const ProductDetail: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -46,11 +47,9 @@ export const ProductDetail: React.FC = () => {
           The product you are looking for does not exist.
         </p>
         <div className="mt-6">
-          <Link to="/shop">
-            <Button variant="primary" size="md">
-              Return to Shop
-            </Button>
-          </Link>
+          <Button to="/shop" variant="primary" size="md">
+            Return to Shop
+          </Button>
         </div>
       </div>
     );
@@ -77,14 +76,35 @@ export const ProductDetail: React.FC = () => {
 
   return (
     <div className="bg-cream py-8 md:py-16">
+      <SEOHead
+        title={product.name}
+        description={
+          product.description || `${product.name} - genuine mother and baby care in Lahore.`
+        }
+        ogImage={product.images?.[0]}
+        ogType="product"
+        product={{
+          name: product.name,
+          description: product.description || undefined,
+          image: product.images?.[0],
+          price: Number(product.price),
+          sku: product.id,
+          inStock: product.stock > 0,
+        }}
+        breadcrumbs={[
+          { name: 'Home', item: '/' },
+          { name: 'Shop', item: '/shop' },
+          ...(product.category
+            ? [{ name: product.category.name, item: `/category/${product.category.slug}` }]
+            : []),
+          { name: product.name, item: `/product/${product.slug}` },
+        ]}
+      />
       <div className="mx-auto max-w-6xl px-4 md:px-8">
         <div className="mb-6">
-          <Link to="/shop">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="h-4 w-4" />
-              <span>Back to Shop</span>
-            </Button>
-          </Link>
+          <Button to="/shop" variant="ghost" size="sm" icon={<ArrowLeft className="h-4 w-4" />}>
+            <span>Back to Shop</span>
+          </Button>
         </div>
 
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:gap-14">
@@ -93,6 +113,9 @@ export const ProductDetail: React.FC = () => {
             <img
               src={product.images?.[0] || '/placeholder-baby-wash.svg'}
               alt={product.name}
+              width={500}
+              height={500}
+              decoding="async"
               className="h-full w-full object-contain"
             />
           </div>

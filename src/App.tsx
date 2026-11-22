@@ -16,6 +16,9 @@ import { About } from '@/pages/About';
 import { Contact } from '@/pages/Contact';
 import { Policies } from '@/pages/Policies';
 import { NotFound } from '@/pages/NotFound';
+import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { OfflineBanner } from '@/components/common/OfflineBanner';
+import { FloatingWhatsApp } from '@/components/ui/FloatingWhatsApp';
 
 // Code-split admin bundle so it does not weigh down storefront mobile 4G users
 const AdminGuard = React.lazy(() =>
@@ -148,6 +151,12 @@ const AppContent: React.FC = () => {
 
       {/* Slide-over Cart Drawer */}
       {!isAdminRoute && <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />}
+
+      {/* Floating WhatsApp Quick Action Button */}
+      {!isAdminRoute && <FloatingWhatsApp />}
+
+      {/* Offline Network Notification */}
+      <OfflineBanner />
     </div>
   );
 };
@@ -156,7 +165,9 @@ export const App: React.FC = () => {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <AppContent />
+      <ErrorBoundary>
+        <AppContent />
+      </ErrorBoundary>
     </BrowserRouter>
   );
 };

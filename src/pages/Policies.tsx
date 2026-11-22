@@ -1,20 +1,25 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { ArrowLeft, Truck, RefreshCw, HeartHandshake, ShieldCheck } from 'lucide-react';
 import { copy } from '@/config/copy';
 import { Button } from '@/components/ui/Button';
+import { SEOHead } from '@/components/seo/SEOHead';
 
 export const Policies: React.FC = () => {
   return (
     <div className="bg-cream py-10 md:py-20">
+      <SEOHead
+        title="Delivery, Returns & COD Policies | Lahore"
+        description="Nestora's clear customer policies in Lahore: same-day hand delivery, 7-day unopened returns, and Cash on Delivery terms."
+        breadcrumbs={[
+          { name: 'Home', item: '/' },
+          { name: 'Policies', item: '/policies' },
+        ]}
+      />
       <div className="mx-auto max-w-4xl px-4 md:px-8">
         <div className="mb-6">
-          <Link to="/">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="h-4 w-4" />
-              <span>{copy.common.backToHome}</span>
-            </Button>
-          </Link>
+          <Button to="/" variant="ghost" size="sm" icon={<ArrowLeft className="h-4 w-4" />}>
+            <span>{copy.common.backToHome}</span>
+          </Button>
         </div>
 
         <div className="mb-12 text-center">
