@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { CustomerProfileRow, CustomerProfileUpdate } from '@/types/database';
+import { useToast } from '@/hooks/useToast';
+import { processPendingOrderClaims } from '@/lib/orderClaims';
 import {
   CustomerAuthContext,
   type SignUpParams,
@@ -34,6 +36,7 @@ function mapAuthError(err?: { code?: string; message?: string } | null): string 
 }
 
 export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { showToast } = useToast();
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<CustomerProfileRow | null>(null);
@@ -79,6 +82,29 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   }, []);
 
+  // Process any pending guest order claims for the signed-in customer
+  const handleProcessClaims = useCallback(
+    async (userId: string) => {
+      try {
+        const claimedNumbers = await processPendingOrderClaims();
+        if (claimedNumbers.length > 0) {
+          for (const num of claimedNumbers) {
+            showToast(`Order #${num} was added to your account`, 'success');
+          }
+          await fetchActiveOrdersCount(userId);
+          window.dispatchEvent(
+            new CustomEvent('nestora_order_claimed', {
+              detail: { orderNumbers: claimedNumbers },
+            })
+          );
+        }
+      } catch (err) {
+        console.warn('[CustomerAuth] Error claiming pending orders:', err);
+      }
+    },
+    [showToast, fetchActiveOrdersCount]
+  );
+
   const refreshProfile = useCallback(async () => {
     if (user?.id) {
       await fetchProfile(user.id);
@@ -107,6 +133,8 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
             fetchProfile(data.session.user.id),
             fetchActiveOrdersCount(data.session.user.id),
           ]);
+          // Process any pending guest claims on session restore
+          await handleProcessClaims(data.session.user.id);
         }
       } catch (err) {
         console.warn('[CustomerAuth] Init error:', err);
@@ -129,6 +157,8 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
           fetchProfile(newSession.user.id),
           fetchActiveOrdersCount(newSession.user.id),
         ]);
+        // Process any pending guest claims after auth change
+        await handleProcessClaims(newSession.user.id);
       } else {
         setProfile(null);
         setActiveOrdersCount(0);
@@ -140,7 +170,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
       mounted = false;
       authListener?.subscription.unsubscribe();
     };
-  }, [fetchProfile, fetchActiveOrdersCount]);
+  }, [fetchProfile, fetchActiveOrdersCount, handleProcessClaims]);
 
   const signUp = useCallback(
     async (params: SignUpParams): Promise<{ success: boolean; error?: string }> => {
@@ -203,6 +233,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
           } else {
             await fetchProfile(data.user.id);
           }
+          await handleProcessClaims(data.user.id);
         }
 
         return { success: true };
@@ -211,7 +242,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
         return { success: false, error: message };
       }
     },
-    [fetchProfile]
+    [fetchProfile, handleProcessClaims]
   );
 
   const signIn = useCallback(
@@ -233,6 +264,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
             fetchProfile(data.user.id),
             fetchActiveOrdersCount(data.user.id),
           ]);
+          await handleProcessClaims(data.user.id);
         }
 
         return { success: true };
@@ -241,7 +273,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
         return { success: false, error: message };
       }
     },
-    [fetchProfile, fetchActiveOrdersCount]
+    [fetchProfile, fetchActiveOrdersCount, handleProcessClaims]
   );
 
   const signOut = useCallback(async () => {

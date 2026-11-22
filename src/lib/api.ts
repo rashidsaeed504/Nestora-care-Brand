@@ -168,6 +168,7 @@ export interface PlaceOrderOutput {
   orderId: string;
   orderNumber: number;
   total: number;
+  claimToken?: string | null;
   isSimulated?: boolean;
 }
 
@@ -177,7 +178,12 @@ export interface PlaceOrderOutput {
  */
 export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderOutput> {
   try {
-    type PlaceOrderRow = { o_id: string; o_number: number; o_total: number };
+    type PlaceOrderRow = {
+      o_id: string;
+      o_number: number;
+      o_total: number;
+      o_claim_token?: string | null;
+    };
     const { data, error } = await (
       supabase.rpc as unknown as (
         name: string,
@@ -217,6 +223,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderOutp
           orderId: `dev-${Date.now()}`,
           orderNumber: mockNum,
           total: subtotal + fee,
+          claimToken: `devclaimtoken${Date.now()}secret`,
           isSimulated: true,
         };
       }
@@ -232,6 +239,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderOutp
       orderId: firstRow.o_id,
       orderNumber: Number(firstRow.o_number),
       total: Number(firstRow.o_total),
+      claimToken: firstRow.o_claim_token || null,
     };
   } catch (err: unknown) {
     if (import.meta.env.DEV) {

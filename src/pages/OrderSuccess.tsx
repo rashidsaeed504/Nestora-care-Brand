@@ -116,18 +116,42 @@ export const OrderSuccess: React.FC = () => {
             </div>
           )}
 
-          {/* Guest Account Promotion */}
-          {!user && (
-            <div className="mt-6 rounded-3xl bg-sage-light p-5 text-center space-y-2">
-              <h4 className="font-heading text-sm font-bold text-cocoa">
-                Track future orders with ease
+          {/* Signed-in Account Confirmation Card vs Guest Account Promotion */}
+          {user ? (
+            <div className="mt-6 space-y-2 rounded-3xl bg-sage-light p-5 text-center">
+              <h4 className="font-heading text-base font-bold text-cocoa">
+                Order Linked to Your Account
               </h4>
               <p className="mx-auto max-w-md text-xs leading-relaxed text-cocoa/80">
-                Create a Nestora account to access full order history, live delivery timelines, and share verified reviews of your baby essentials.
+                This order is automatically saved in your account history. You can follow live status
+                updates and leave verified reviews once delivered.
               </p>
-              <div className="pt-1">
-                <Button to="/signup" variant="secondary" size="sm">
-                  <span>Create an Account</span>
+              <div className="pt-2">
+                <Button
+                  to={`/account/orders/${num}`}
+                  variant="primary"
+                  size="md"
+                  icon={<ArrowRight className="h-4 w-4" />}
+                >
+                  <span>View this order</span>
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-6 space-y-3 rounded-3xl bg-sage-light p-5 text-center">
+              <h4 className="font-heading text-base font-bold leading-snug text-cocoa">
+                Sign in or create an account to see this order in your history and leave reviews later
+              </h4>
+              <p className="mx-auto max-w-md text-xs leading-relaxed text-cocoa/80">
+                Link this order to your account to access live dispatch tracking, permanent delivery
+                receipts, and leave verified reviews once received.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <Button to={`/login?from=/order-success/${num}`} variant="sand" size="sm">
+                  <span>Sign In</span>
+                </Button>
+                <Button to={`/signup?from=/order-success/${num}`} variant="primary" size="sm">
+                  <span>Create Account</span>
                 </Button>
               </div>
             </div>
@@ -135,6 +159,17 @@ export const OrderSuccess: React.FC = () => {
 
           {/* Actions */}
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            {user ? (
+              <Button
+                to={`/account/orders/${num}`}
+                variant="primary"
+                size="md"
+                icon={<ShoppingBag className="h-4 w-4" />}
+              >
+                <span>View this order</span>
+              </Button>
+            ) : null}
+
             <Button to="/track-order" variant="sand" size="md" icon={<Truck className="h-4 w-4" />}>
               <span>Track This Order</span>
             </Button>

@@ -25,6 +25,7 @@ import { CustomerOrders } from '@/pages/CustomerOrders';
 import { CustomerOrderDetail } from '@/pages/CustomerOrderDetail';
 import { CustomerGuard } from '@/components/auth/CustomerGuard';
 import { CustomerAuthProvider } from '@/context/CustomerAuthContext';
+import { ToastProvider } from '@/context/ToastContext';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { OfflineBanner } from '@/components/common/OfflineBanner';
 import { FloatingWhatsApp } from '@/components/ui/FloatingWhatsApp';
@@ -195,9 +196,11 @@ export const App: React.FC = () => {
     <BrowserRouter>
       <ScrollToTop />
       <ErrorBoundary>
-        <CustomerAuthProvider>
-          <AppContent />
-        </CustomerAuthProvider>
+        <ToastProvider>
+          <CustomerAuthProvider>
+            <AppContent />
+          </CustomerAuthProvider>
+        </ToastProvider>
       </ErrorBoundary>
     </BrowserRouter>
   );

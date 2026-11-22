@@ -67,14 +67,21 @@ export function useCustomerOrders(initialPage = 1, pageSize = 10) {
     };
   }, [loadData, currentPage]);
 
-  // 1. Refetch on window focus
+  // 1. Refetch on window focus and local order events
   useEffect(() => {
-    const handleFocus = () => {
+    const handleRefresh = () => {
       loadData(currentPage, false);
     };
 
-    window.addEventListener('focus', handleFocus);
-    return () => window.removeEventListener('focus', handleFocus);
+    window.addEventListener('focus', handleRefresh);
+    window.addEventListener('nestora_order_placed', handleRefresh);
+    window.addEventListener('nestora_order_claimed', handleRefresh);
+
+    return () => {
+      window.removeEventListener('focus', handleRefresh);
+      window.removeEventListener('nestora_order_placed', handleRefresh);
+      window.removeEventListener('nestora_order_claimed', handleRefresh);
+    };
   }, [loadData, currentPage]);
 
   // 2. Subscribe to Supabase Realtime postgres_changes on public.orders for this customer

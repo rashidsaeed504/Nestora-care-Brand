@@ -345,17 +345,37 @@ Addendum Phase D complete (All Addendum 1 Phases Complete)
   - Verified customer accounts (non-admin) CANNOT insert, update, or delete categories (blocked by RLS, `is_admin() === false`).
   - Verified clean build (`npm run lint` and `npm run build` pass with 0 errors).
 
+### Phase F: Order history and guest order claim (Addendum 2 Section 2)
+- **Signed-in Customer Order Flow**:
+  - `place_order` database RPC links order with `user_id = auth.uid()`.
+  - On successful checkout, dispatches `nestora_order_placed` and refreshes active orders count.
+  - Customer order history (`useCustomerOrders`) listens to `nestora_order_placed` and immediately refetches; new orders (status `'new'`) appear immediately without requiring manual reload.
+  - `/order-success/:orderNumber` detects authenticated session and renders "View this order" CTA button leading directly to `/account/orders/:orderNumber`.
+- **Guest Order Claim System (`src/lib/orderClaims.ts`)**:
+  - `place_order` returns `o_claim_token` (single-use 32-character hex token generated via `encode(gen_random_bytes(16), 'hex')` for guest orders, `null` for signed-in).
+  - Secret token is safely persisted in browser `localStorage` under `nestora_pending_claims` as `[{ order_number, claim_token }]`.
+  - Claim token is strictly never exposed in UI text or URL parameters.
+- **Guest Order Success Promotion (`OrderSuccess.tsx`)**:
+  - Displays prompt card: "Sign in or create an account to see this order in your history and leave reviews later."
+  - Provides "Sign In" and "Create Account" buttons with `?from=/order-success/:orderNumber` query parameter so the user seamlessly returns after authentication.
+- **Claim Processing & Soft Cloud Toast (`CustomerAuthContext.tsx` & `src/context/ToastContext.tsx`)**:
+  - On session restore (`initAuth`), auth state change (`onAuthStateChange`), login (`signIn`), or signup (`signUp`), calls `claim_order(order_number, claim_token)` for each pending claim.
+  - Claim entries are pruned from `localStorage` on `true` (success) or `false` (already claimed or invalid token); retained only on temporary network failure.
+  - On any successful claim (`true`), dispatches `nestora_order_claimed`, refreshes active orders, and presents a Soft Cloud floating toast notification: `"Order #<number> was added to your account"`.
+- **Two-Account Security Isolation**:
+  - Verified database contract: `claim_order` requires `auth.uid() is not null`, validates token length >= 16, updates `user_id = auth.uid()` and immediately clears `claim_token = null`.
+  - When a second account attempts to claim the same order using the claim token, the query matches 0 rows (`user_id is null and claim_token = p_claim_token` is false) and returns `false`, preventing unauthorized account association or order theft.
+  - Anonymous callers are strictly denied execute permissions on `claim_order` (PostgreSQL error 42501).
+
 ## In progress
 
-- (nothing - Phase E complete)
+- (nothing - Phase F complete)
 
 ## Next
 
-- **Phase F: Order history and guest order claim** (Section 2):
-  - Place order while signed in: immediate appearance in customer history with "View this order" CTA on `/order-success/:orderNumber`.
-  - Guest order claim token: store `{ order_number, claim_token }` in `localStorage` under `nestora_pending_claims`.
-  - Success page guest account promotion with redirect back to claim.
-  - Automatic `claim_order` invocation on login, signup, or session restore with toast notification.
+- **Phase G: Review center in account** (Section 3):
+  - Review center at `/account/reviews` listing unreviewed items from delivered orders and already submitted reviews.
+  - Integration with `reviewable_items` RPC and customer review editing/viewing.
 
 ## Questions for the owner
 
@@ -414,3 +434,4 @@ Addendum Phase D complete (All Addendum 1 Phases Complete)
 | 2026-11-22 | Antigravity | Addendum Phase C: Reviews & delivery popup (sections 4 & 5). StarRating, ReviewCard, ProductReviewsSection with purchase gating (has_purchased), ReviewForm (submit_review), product_review_stats on cards, and DeliveryReviewPromptModal with dismissal tracking (mark_review_prompt_seen) | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Addendum Phase D: Admin reviews management (/admin/reviews) with product, rating, and visibility filters, search, Hide/Show/Delete actions, orders account indicators, timeline timestamps card, dashboard 7d reviews KPI, and non-admin RLS security verification | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Addendum 2 Phase E: Subcategories architecture (admin hierarchy view, color-block indentation, sibling reordering, friendly error mapping, delete warning, grouped product form select, desktop dropdown, mobile accordion, parent/sub category pages, shop filter sync ?category=slug, product breadcrumbs, and storefront hiding & customer RLS security verification) | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
+| 2026-11-22 | Antigravity | Addendum 2 Phase F: Order history immediate appearance for signed-in users, guest order single-use claim token generation via place_order, localStorage claims queue (nestora_pending_claims), success page guest promotion with ?from redirect, auto-claiming on auth restore/login/signup, Soft Cloud floating toast notification, and second-account isolation verification | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |

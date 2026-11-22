@@ -12,6 +12,7 @@ import { useOrderStore } from '@/store/order';
 import { useSettings } from '@/hooks/useData';
 import { useCustomerAuth } from '@/hooks/useCustomerAuth';
 import { placeOrder } from '@/lib/api';
+import { savePendingOrderClaim } from '@/lib/orderClaims';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { SEOHead } from '@/components/seo/SEOHead';
@@ -56,7 +57,7 @@ export const Checkout: React.FC = () => {
   const { items, clearCart, getSubtotal } = useCartStore();
   const setLastOrder = useOrderStore((state) => state.setLastOrder);
   const { settings } = useSettings();
-  const { user, profile, updateProfile } = useCustomerAuth();
+  const { user, profile, updateProfile, refreshActiveOrdersCount } = useCustomerAuth();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
@@ -138,6 +139,22 @@ export const Checkout: React.FC = () => {
         fallbackSubtotal: subtotal,
         fallbackDeliveryFee: deliveryFee,
       });
+
+      // If this was a guest order, save the claim token to localStorage
+      // Security note: Token is single-use and unguessable; never shown in UI or URL.
+      if (orderResult.claimToken) {
+        savePendingOrderClaim(orderResult.orderNumber, orderResult.claimToken);
+      }
+
+      // If user is signed in, immediately refresh active orders count and order history
+      if (user) {
+        refreshActiveOrdersCount().catch(() => {});
+        window.dispatchEvent(
+          new CustomEvent('nestora_order_placed', {
+            detail: { orderNumber: orderResult.orderNumber },
+          })
+        );
+      }
 
       // Save order receipt to store
       setLastOrder({
