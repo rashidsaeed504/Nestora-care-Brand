@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Search, X } from 'lucide-react';
 import { copy } from '@/config/copy';
 import { useCategories, useProducts } from '@/hooks/useData';
 import { ProductCard } from '@/components/ui/ProductCard';
@@ -8,13 +8,26 @@ import { Button } from '@/components/ui/Button';
 
 export const Shop: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const { categories } = useCategories();
   const { products, loading: productsLoading } = useProducts({
     categorySlug: selectedCategory || undefined,
   });
 
+  // Filter products by search query
+  const filteredProducts = useMemo(() => {
+    if (!searchQuery.trim()) return products;
+    const query = searchQuery.toLowerCase().trim();
+    return products.filter(
+      (p) =>
+        p.name.toLowerCase().includes(query) ||
+        (p.description && p.description.toLowerCase().includes(query)) ||
+        (p.category?.name && p.category.name.toLowerCase().includes(query))
+    );
+  }, [products, searchQuery]);
+
   return (
-    <div className="bg-cream py-10 md:py-16">
+    <div className="bg-cream py-8 md:py-16">
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         {/* Breadcrumb / Back button */}
         <div className="mb-6">
@@ -26,17 +39,43 @@ export const Shop: React.FC = () => {
           </Link>
         </div>
 
-        <div className="mb-8 text-center sm:text-left">
-          <span className="text-xs font-bold uppercase tracking-wider text-forest">
-            Lahore Same-Day Delivery
-          </span>
-          <h1 className="mt-1 font-heading text-3xl font-bold text-cocoa sm:text-4xl md:text-5xl">
-            {copy.nav.shop}
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-cocoa/80">
-            Gentle essentials for mother and baby care, diapers, infant nutrition, and gentle skin
-            care.
-          </p>
+        <div className="mb-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-forest">
+              Lahore Same-Day Delivery
+            </span>
+            <h1 className="mt-1 font-heading text-3xl font-bold text-cocoa sm:text-4xl md:text-5xl">
+              {copy.nav.shop}
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm text-cocoa/80">
+              Thoughtfully curated mother and baby essentials delivered directly by our own Lahore
+              team.
+            </p>
+          </div>
+
+          {/* Simple Search Input */}
+          <div className="relative w-full max-w-md">
+            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-cocoa/45">
+              <Search className="h-4 w-4" />
+            </span>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search wipes, wash, formula, butter..."
+              className="w-full rounded-2xl border-none bg-sand py-3 pl-11 pr-10 text-sm font-medium text-cocoa placeholder:text-cocoa/45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-cocoa/40 hover:text-cocoa"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Category Filter Pills: Solid color blocks, no borders */}
@@ -80,9 +119,9 @@ export const Shop: React.FC = () => {
               />
             ))}
           </div>
-        ) : products.length > 0 ? (
+        ) : filteredProducts.length > 0 ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((product) => (
+            {filteredProducts.map((product) => (
               <ProductCard
                 key={product.id}
                 id={product.id}
@@ -99,14 +138,25 @@ export const Shop: React.FC = () => {
           </div>
         ) : (
           <div className="rounded-4xl bg-sand p-12 text-center">
-            <h3 className="font-heading text-xl font-bold text-cocoa">No products found</h3>
+            <h3 className="font-heading text-xl font-bold text-cocoa">
+              {searchQuery ? `No essentials matching "${searchQuery}"` : 'No products found'}
+            </h3>
             <p className="mt-2 text-sm text-cocoa/70">
-              There are currently no active products in this category.
+              {searchQuery
+                ? 'Try checking for typos or searching for a broader term.'
+                : 'There are currently no active products in this category.'}
             </p>
-            <div className="mt-6">
-              <Button variant="primary" size="md" onClick={() => setSelectedCategory(null)}>
-                Show All Essentials
-              </Button>
+            <div className="mt-6 flex justify-center gap-3">
+              {searchQuery && (
+                <Button variant="secondary" size="md" onClick={() => setSearchQuery('')}>
+                  Clear Search
+                </Button>
+              )}
+              {selectedCategory && (
+                <Button variant="primary" size="md" onClick={() => setSelectedCategory(null)}>
+                  Show All Essentials
+                </Button>
+              )}
             </div>
           </div>
         )}

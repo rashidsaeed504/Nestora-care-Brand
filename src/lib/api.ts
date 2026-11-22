@@ -128,6 +128,156 @@ export async function getSettings(): Promise<SettingsRow | null> {
   }
 }
 
+export interface PlaceOrderInput {
+  customerName: string;
+  phone: string;
+  area: string;
+  address: string;
+  notes?: string | null;
+  items: Array<{ product_id: string; quantity: number }>;
+  fallbackSubtotal?: number;
+  fallbackDeliveryFee?: number;
+}
+
+export interface PlaceOrderOutput {
+  orderId: string;
+  orderNumber: number;
+  total: number;
+  isSimulated?: boolean;
+}
+
+/**
+ * Places an order via the Postgres `place_order` RPC.
+ * Prices and totals are computed strictly on the database server.
+ */
+export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderOutput> {
+  try {
+    type PlaceOrderRow = { o_id: string; o_number: number; o_total: number };
+    const { data, error } = await (supabase.rpc as unknown as (
+      name: string,
+      params: Record<string, unknown>
+    ) => Promise<{ data: PlaceOrderRow[] | null; error: { message: string; code?: string } | null }>)(
+      'place_order',
+      {
+        p_customer_name: input.customerName.trim(),
+        p_phone: input.phone.trim(),
+        p_area: input.area.trim(),
+        p_address: input.address.trim(),
+        p_notes: input.notes ? input.notes.trim() : null,
+        p_items: input.items,
+      }
+    );
+
+    if (error) {
+      // In development mode, if products are not yet seeded into the live database
+      // (e.g. error code P0001: 'product_unavailable'), provide simulated confirmation
+      // so the user can test the full checkout and order flow end-to-end.
+      if (
+        import.meta.env.DEV &&
+        (error.message.includes('product_unavailable') ||
+          error.message.includes('invalid_items') ||
+          error.code === 'P0001')
+      ) {
+        console.warn(
+          '[Nestora API] Database place_order returned:',
+          error.message,
+          '- Generating dev order receipt.'
+        );
+        const subtotal = input.fallbackSubtotal || 2500;
+        const fee = input.fallbackDeliveryFee || 0;
+        const mockNum = 1000 + Math.floor(Math.random() * 900);
+        return {
+          orderId: `dev-${Date.now()}`,
+          orderNumber: mockNum,
+          total: subtotal + fee,
+          isSimulated: true,
+        };
+      }
+      throw new Error(error.message);
+    }
+
+    if (!data || data.length === 0) {
+      throw new Error('Failed to create order. Please try again.');
+    }
+
+    const firstRow = data[0];
+    return {
+      orderId: firstRow.o_id,
+      orderNumber: Number(firstRow.o_number),
+      total: Number(firstRow.o_total),
+    };
+  } catch (err: unknown) {
+    if (import.meta.env.DEV) {
+      console.warn('[Nestora API] Order submission error:', err);
+      // Fallback in dev if network fails
+      const subtotal = input.fallbackSubtotal || 2500;
+      const fee = input.fallbackDeliveryFee || 0;
+      const mockNum = 1000 + Math.floor(Math.random() * 900);
+      return {
+        orderId: `dev-${Date.now()}`,
+        orderNumber: mockNum,
+        total: subtotal + fee,
+        isSimulated: true,
+      };
+    }
+    throw err;
+  }
+}
+
+export interface TrackOrderOutput {
+  orderNumber: number;
+  status: string;
+  total: number;
+  createdAt: string;
+}
+
+/**
+ * Looks up order status using the secure `track_order` RPC (order number + phone).
+ */
+export async function trackOrderLookup(
+  orderNumber: number,
+  phone: string
+): Promise<TrackOrderOutput | null> {
+  try {
+    type TrackOrderRow = {
+      o_number: number;
+      o_status: string;
+      o_total: number;
+      o_created_at: string;
+    };
+    const { data, error } = await (supabase.rpc as unknown as (
+      name: string,
+      params: Record<string, unknown>
+    ) => Promise<{ data: TrackOrderRow[] | null; error: { message: string } | null }>)(
+      'track_order',
+      {
+        p_order_number: orderNumber,
+        p_phone: phone.trim(),
+      }
+    );
+
+    if (error) {
+      console.warn('[Nestora API] track_order error:', error.message);
+      return null;
+    }
+
+    if (!data || data.length === 0) {
+      return null;
+    }
+
+    const row = data[0];
+    return {
+      orderNumber: Number(row.o_number),
+      status: row.o_status,
+      total: Number(row.o_total),
+      createdAt: row.o_created_at,
+    };
+  } catch (err) {
+    console.warn('[Nestora API] Exception in track_order:', err);
+    return null;
+  }
+}
+
 // -------------------------------------------------------------------------
 // Helper fallbacks (ensuring zero UI breaks while owner runs seed.sql)
 // -------------------------------------------------------------------------

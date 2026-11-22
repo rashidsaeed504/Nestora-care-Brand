@@ -109,6 +109,34 @@ export const MobileNav: React.FC<MobileNavProps> = ({ isOpen, onClose }) => {
             >
               {copy.nav.trackOrder}
             </Link>
+            <Link
+              to="/cart"
+              onClick={onClose}
+              className="rounded-2xl bg-sand/50 px-4 py-3 font-heading text-base font-bold text-cocoa hover:bg-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+            >
+              Basket &amp; Checkout
+            </Link>
+            <Link
+              to="/about"
+              onClick={onClose}
+              className="rounded-2xl bg-sand/50 px-4 py-3 font-heading text-base font-bold text-cocoa hover:bg-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+            >
+              About Nestora
+            </Link>
+            <Link
+              to="/policies"
+              onClick={onClose}
+              className="rounded-2xl bg-sand/50 px-4 py-3 font-heading text-base font-bold text-cocoa hover:bg-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+            >
+              Delivery &amp; Returns
+            </Link>
+            <Link
+              to="/contact"
+              onClick={onClose}
+              className="rounded-2xl bg-sand/50 px-4 py-3 font-heading text-base font-bold text-cocoa hover:bg-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+            >
+              Contact Us
+            </Link>
           </nav>
         </div>
 

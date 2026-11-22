@@ -84,6 +84,14 @@ export const Footer: React.FC = () => {
                   {copy.nav.trackOrder}
                 </Link>
               </li>
+              <li>
+                <Link
+                  to="/about"
+                  className="rounded text-cocoa/80 transition-colors hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                >
+                  About Us
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -104,6 +112,22 @@ export const Footer: React.FC = () => {
               <li className="flex items-center gap-2">
                 <Phone className="h-4 w-4 shrink-0 text-forest" />
                 <span>Help: {brand.contact.defaultPhone}</span>
+              </li>
+              <li className="pt-1">
+                <Link
+                  to="/policies"
+                  className="rounded text-cocoa/80 transition-colors hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                >
+                  Delivery &amp; Returns Policy
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/contact"
+                  className="rounded text-cocoa/80 transition-colors hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                >
+                  Contact Care Team
+                </Link>
               </li>
             </ul>
           </div>

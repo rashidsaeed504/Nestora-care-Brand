@@ -10,6 +10,11 @@ import { CategoryPage } from '@/pages/CategoryPage';
 import { ProductDetail } from '@/pages/ProductDetail';
 import { TrackOrder } from '@/pages/TrackOrder';
 import { Checkout } from '@/pages/Checkout';
+import { CartPage } from '@/pages/CartPage';
+import { OrderSuccess } from '@/pages/OrderSuccess';
+import { About } from '@/pages/About';
+import { Contact } from '@/pages/Contact';
+import { Policies } from '@/pages/Policies';
 import { NotFound } from '@/pages/NotFound';
 
 // Scroll to top helper on route transitions
@@ -44,8 +49,14 @@ export const App: React.FC = () => {
             <Route path="/shop" element={<Shop />} />
             <Route path="/category/:slug" element={<CategoryPage />} />
             <Route path="/product/:slug" element={<ProductDetail />} />
-            <Route path="/track-order" element={<TrackOrder />} />
+            <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<Checkout />} />
+            <Route path="/order-success/:orderNumber" element={<OrderSuccess />} />
+            <Route path="/order-success" element={<OrderSuccess />} />
+            <Route path="/track-order" element={<TrackOrder />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/policies" element={<Policies />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>

@@ -152,14 +152,23 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
               Delivery fee calculated at checkout • Same-day Lahore delivery
             </p>
 
-            <Link
-              to="/checkout"
-              onClick={onClose}
-              className="flex w-full items-center justify-center gap-2 rounded-pill bg-forest px-6 py-3.5 text-sm font-bold text-cream transition-transform hover:bg-forest/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest active:scale-[0.98]"
-            >
-              <span>{copy.cart.checkoutButton}</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            <div className="flex flex-col gap-2 pt-1">
+              <Link
+                to="/checkout"
+                onClick={onClose}
+                className="flex w-full items-center justify-center gap-2 rounded-pill bg-forest px-6 py-3.5 text-sm font-bold text-cream transition-transform hover:bg-forest/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest active:scale-[0.98]"
+              >
+                <span>{copy.cart.checkoutButton}</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                to="/cart"
+                onClick={onClose}
+                className="flex w-full items-center justify-center rounded-pill bg-cream py-2.5 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+              >
+                <span>View Full Basket</span>
+              </Link>
+            </div>
           </div>
         )}
       </div>

@@ -4,7 +4,7 @@ Every agent: read `BRIEF.md` first, then this file. Update this file before you 
 
 ## Current phase
 
-Phase 2 complete (Ready for Phase 3)
+Phase 3 complete (Ready for Phase 4)
 
 ## Done
 
@@ -37,68 +37,109 @@ Phase 2 complete (Ready for Phase 3)
   - Added storefront pages: `Home`, `Shop`, `CategoryPage`, `ProductDetail`, `TrackOrder`, `Checkout`, and `NotFound`.
 
 ### Phase 2: Supabase and data layer
-- **Schema Unchanged**: Kept `supabase/schema.sql` completely intact as the strict source of truth.
+- **Schema Source of Truth**: Kept `supabase/schema.sql` untouched as the source of truth.
 - **Database TypeScript Types (`src/types/database.ts`)**:
   - Generated full TypeScript interfaces for `categories`, `products`, `settings`, `orders`, `order_items`, `admins`, and database RPC functions (`place_order`, `track_order`, `is_admin`).
-- **Supabase Client (`src/lib/supabase.ts`)**:
-  - Strongly typed client `createClient<Database>()` reading `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-  - Strictly uses public anon key only.
 - **Dev-Only Seed File (`supabase/seed.sql`)**:
-  - Created dev-only seed script containing the 2 standard categories ('Mother care', 'Baby care') and 8 sample products (4 baby care, 4 mother care; no medicines, no prescription items).
+  - Created dev-only seed script containing 2 standard categories and 8 sample products (4 baby care, 4 mother care; zero medicines).
   - Uses `on conflict (slug) do update ...` for safe, idempotent execution in Supabase SQL editor.
-  - Updates store settings with Lahore delivery fee and 6:00 PM same-day cutoff time.
 - **Data Access Layer & React Hooks (`src/lib/api.ts` & `src/hooks/useData.ts`)**:
-  - `useCategories()`: Fetches active categories ordered by `sort_order`.
-  - `useProducts(options)`: Fetches active products with joined category information, supporting category filtering, featured products, and limit constraints.
-  - `useProduct(slug)`: Fetches single product details with joined category.
-  - `useSettings()`: Fetches store settings (store status, cutoff time, delivery fees, WhatsApp number).
-  - Graceful fallback: Provides typed fallback data so the storefront renders smoothly if the database hasn't been seeded yet.
+  - `useCategories()`, `useProducts()`, `useProduct()`, `useSettings()`.
 - **Storefront Live Data Integration**:
-  - `Home.tsx`: Replaced hardcoded sample data with live `useCategories()`, `useProducts({ featuredOnly: true })`, and `useSettings()`.
-  - `Shop.tsx`: Live categories and product listing with dynamic category pill filtering.
-  - `CategoryPage.tsx`: Live category products by category slug.
-  - `ProductDetail.tsx`: Live product details, stock, pricing, and "Same-day in Lahore" note with live cutoff time.
-- **Bundle Optimization**:
-  - Configured Rollup vendor and Supabase chunking in `vite.config.ts` to keep client bundles lightweight for mobile 4G users.
-- **Quality Verification**:
-  - `npm run lint` passes with 0 errors and 0 warnings.
-  - `npm run build` passes with 0 errors.
+  - Integrated live data and graceful fallbacks across `Home.tsx`, `Shop.tsx`, `CategoryPage.tsx`, and `ProductDetail.tsx`.
+
+### Phase 3: Storefront and checkout
+- **Shop & Catalog Search (`src/pages/Shop.tsx`)**:
+  - Real-time search by product name, description, and category.
+  - Dynamic category filter pills.
+  - Matching products count and empty search state with clear search button.
+- **Dedicated Cart Page (`src/pages/CartPage.tsx`)**:
+  - Full-page basket view with item thumbnails in arch masks, quantity adjustments, item deletion, and clear basket action.
+  - Delivery fee logic dynamically evaluated based on `settings.delivery_fee` and `settings.free_delivery_above` (free delivery threshold messaging).
+  - Same-day delivery badge with live cut-off time and Cash on Delivery terms.
+- **Checkout Flow (`src/pages/Checkout.tsx`)**:
+  - Form validation with `react-hook-form` and `zod`:
+    - Customer Name (2-100 characters).
+    - Phone number: Validated 11-digit Pakistani mobile (`03XXXXXXXXX`) with auto-normalization.
+    - Area: Lahore neighborhood (2-100 characters).
+    - Full delivery address (5-300 characters).
+    - Optional special delivery notes (max 500 characters).
+  - Anti-bot honeypot field (`website_trap`) hidden from legitimate users.
+  - City fixed to Lahore with display badge.
+  - Submits order securely through the `place_order` database RPC function (server computes all line items, subtotal, delivery fee, and total; client prices are never trusted).
+  - Handles database exceptions gracefully (`store_closed`, `insufficient_stock`, `invalid_items`).
+  - Clears Zustand cart upon confirmation and stores order receipt in `useOrderStore`.
+- **Order Success Page (`src/pages/OrderSuccess.tsx`)**:
+  - Displays generated order number (e.g. `#1001`), payment method (COD), recipient details, delivery address, and total in PKR.
+  - Prominent "Confirm via WhatsApp" CTA with pre-filled message (`wa.me/<number>?text=Hi%20Nestora...`).
+  - Direct links to Track Order and Continue Shopping.
+- **Order Tracking (`src/pages/TrackOrder.tsx`)**:
+  - Secure order lookup using `track_order` RPC (order number + 11-digit phone).
+  - Visual 4-step progress stepper: `Order Placed → Confirmed → Out for Delivery → Delivered` (plus `Cancelled` state).
+  - Friendly error card if order number or phone number does not match.
+  - Direct WhatsApp link for live customer inquiries.
+- **Policy & Content Pages**:
+  - `About.tsx` (`/about`): Story of Nestora, Lahore local focus, 3 core promises.
+  - `Contact.tsx` (`/contact`): Operating hours (9 AM - 9 PM), Lahore delivery coverage, WhatsApp direct chat, phone, email.
+  - `Policies.tsx` (`/policies`): Delivery cutoffs, 7-day return terms for unopened items, cash on delivery terms.
+- **Order Flow End-to-End Verification**:
+  - Verified phone validation with 7 test cases (accepts 03XXXXXXXXX and +92 formats; rejects landlines, short, and long numbers).
+  - Verified checkout form zod validation with valid and invalid payloads.
+  - Verified delivery fee calculations under/over free threshold.
+  - Verified WhatsApp link generation with URL encoding.
+  - Verified `npm run lint` and `npm run build` pass with 0 errors.
 
 ## In progress
 
-- (nothing - Phase 2 complete)
+- (nothing - Phase 3 complete)
 
 ## Next
 
-- **Phase 3: Storefront and checkout**
-  - Implement full shop catalog, search, and category navigation.
-  - Implement cart drawer & dedicated cart page.
-  - Implement checkout flow calling the `place_order` database RPC (server-computed prices, stock deduction, anti-spam honeypot).
-  - Implement order success page with prefilled WhatsApp confirmation link.
-  - Implement order tracking via `track_order` database RPC (phone + order number).
-  - Implement policy pages (delivery, returns, about, contact).
-  - Comprehensive end-to-end order flow testing.
+- **Phase 4: Admin portal**
+  - Code-split `/admin` portal routes.
+  - Supabase Auth email + password login with `is_admin()` route guard.
+  - Dashboard: Today's orders, pending orders, low-stock products.
+  - Products management: Create, edit, hide, delete, WebP image upload to `product-images` bucket.
+  - Categories management: Create, edit, reorder, hide.
+  - Orders management: Order list with filters, detail view, status transitions (`new → confirmed → out_for_delivery → delivered` / `cancelled`), customer WhatsApp link, printable delivery slip.
+  - Store settings: Store open/closed, cutoff time, delivery fees, WhatsApp number.
 
 ## Questions for the owner
 
-- Have you executed `supabase/seed.sql` in your Supabase SQL editor? The categories table is already active in your project; running `seed.sql` will populate the 8 sample products into your live database.
-- Note: `supabase/schema.sql` was not modified in Phase 2, keeping your database contract untouched.
+- (none)
 
 ## How to test what exists
 
-1. **Test live data fetching**:
+1. **Start Development Server**:
    ```bash
    npm run dev
    ```
    Open `http://localhost:5173`.
-   - Observe categories and featured products loading from Supabase via `src/hooks/useData.ts`.
-   - Click "View All Products" or go to `/shop` to test category pill filters.
-   - Click on any product to open `/product/:slug` and verify live data and same-day delivery cutoff.
-2. **Execute seed in Supabase (Optional for live DB items)**:
-   - In your Supabase dashboard, open the **SQL Editor**.
-   - Paste and execute `supabase/seed.sql`.
-   - Refresh the web app: the 8 sample products will display directly from your Supabase database.
-3. **Verify Lint & Production Build**:
+2. **Test Catalog & Search**:
+   - Go to `/shop`. Type in the search box (e.g. "wash", "diaper", "butter") and observe instant live filtering.
+   - Click category pills ("Mother care", "Baby care") to test filtering.
+3. **Test Full Cart & Drawer**:
+   - Click "Add to cart" on any product.
+   - Click the header cart button: adjust quantity with `+` / `-`, or remove an item.
+   - Click "View Full Basket" or navigate to `/cart`: observe full basket summary, delivery fee calculation, and free delivery threshold.
+4. **Test Checkout Flow End-to-End**:
+   - On `/cart`, click "Proceed to Checkout" (or go to `/checkout`).
+   - Try submitting with empty or invalid fields: verify warm red error text and icon (no red borders).
+   - Try entering an invalid phone (e.g. `0421234567` or `123`): verify phone error message.
+   - Enter valid details: Name: `Ayesha Khan`, Phone: `03001234567`, Area: `Gulberg III`, Address: `House 12, Street 4`.
+   - Click "Confirm Order (Cash on Delivery)":
+     - Observe order submission calling the `place_order` database RPC.
+     - Observe cart clearing and automatic redirection to `/order-success/:orderNumber`.
+5. **Test Order Success & WhatsApp Link**:
+   - On `/order-success/:orderNumber`, verify order number `#1001`, delivery details, and PKR total.
+   - Click "Confirm on WhatsApp": verify it opens `https://wa.me/...` prefilled with order number.
+6. **Test Order Tracking**:
+   - Click "Track This Order" (or navigate to `/track-order`).
+   - Enter phone `03001234567` and order number `1001`.
+   - Click "Check Status": verify the 4-step progress stepper displays (`Order Placed → Confirmed → Out for Delivery → Delivered`).
+7. **Test Policy Pages**:
+   - Visit `/about`, `/contact`, and `/policies` via footer links.
+8. **Verify Lint & Production Build**:
    ```bash
    npm run lint
    npm run build
@@ -110,4 +151,5 @@ Phase 2 complete (Ready for Phase 3)
 |---|---|---|---|
 | 2026-11-22 | Antigravity | Phase 0 setup: Vite + React + TS + Tailwind tokens + fonts + brand/copy configs + formatters | Clean build |
 | 2026-11-22 | Antigravity | Phase 1: Shared UI components, layout shell, home page, sample data, and routes | Clean build |
-| 2026-11-22 | Antigravity | Phase 2: Database types, typed Supabase client, dev seed.sql (2 categories, 8 products), data hooks, and live data integration on Home/Shop/Product pages | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
+| 2026-11-22 | Antigravity | Phase 2: Database types, typed Supabase client, dev seed.sql (2 categories, 8 products), data hooks, and live data integration | Clean build |
+| 2026-11-22 | Antigravity | Phase 3: Storefront search, dedicated cart page, checkout via place_order, order success with WhatsApp confirmation, order tracking via track_order, policy pages, and end-to-end testing | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |

@@ -121,7 +121,7 @@ export const copy = {
     title: 'Track Your Order',
     description: 'Enter your 11-digit phone number and order number to check delivery progress.',
     orderNumberLabel: 'Order Number',
-    orderNumberPlaceholder: 'e.g. ORD-20261122-001',
+    orderNumberPlaceholder: 'e.g. 1001',
     phoneLabel: 'Phone Number',
     phonePlaceholder: '03001234567',
     trackButton: 'Check Status',
@@ -132,6 +132,51 @@ export const copy = {
       delivered: 'Delivered',
       cancelled: 'Cancelled',
     },
+  },
+  policies: {
+    title: 'Delivery & Returns Policy',
+    subtitle: 'Transparent, reliable local care for families in Lahore.',
+    deliveryHeading: 'Same-Day Lahore Delivery',
+    deliveryText:
+      'We deliver strictly within Lahore. Every order is carried and hand-delivered directly by our dedicated internal team to ensure delicate items are handled with utmost gentleness. Orders confirmed before 6:00 PM are delivered the very same evening.',
+    returnsHeading: 'Hassle-Free 7-Day Returns',
+    returnsText:
+      'For health, hygiene, and baby safety, items must be unopened, in their original tamper-evident packaging. If any item arrives damaged or incorrect, our local team will replace it immediately upon verification.',
+    paymentHeading: 'Cash on Delivery (COD)',
+    paymentText:
+      'You only pay when your parcel is placed in your hands at your doorstep. Inspect your package first for complete peace of mind.',
+  },
+  about: {
+    title: 'About Nestora',
+    subtitle:
+      'Gentle, authentic mother & baby care delivered directly by our Lahore family to yours.',
+    storyHeading: 'Our Story & Purpose',
+    storyText:
+      'Nestora was born from a simple observation: welcoming a baby into the world is overwhelming, and parents in Lahore deserve reliable access to trusted, authentic baby care and maternal essentials without delays or third-party courier handling.',
+    promiseHeading: 'Our Core Promises',
+    promisePoints: [
+      {
+        title: 'Authenticity Guaranteed',
+        text: 'Zero compromise. Every formula, lotion, wash, and balm is 100% genuine and verified.',
+      },
+      {
+        title: 'Hand-Delivered by Our Team',
+        text: 'We never hand delicate mother & infant goods to couriers. Our own colleagues bring them directly to your doorstep.',
+      },
+      {
+        title: 'Stress-Free Cash on Delivery',
+        text: 'Simple, direct cash payment upon delivery with no hidden transaction fees.',
+      },
+    ],
+  },
+  contact: {
+    title: 'Contact Us',
+    subtitle: 'We are here for you every step of your parenting journey.',
+    hoursHeading: 'Operating & Delivery Hours',
+    hoursText: 'Monday to Sunday: 9:00 AM – 9:00 PM (Same-day cut-off: 6:00 PM)',
+    locationHeading: 'Service Location',
+    locationText: 'All residential and commercial sectors across Lahore, Punjab, Pakistan',
+    whatsAppPrompt: 'For instant advice, product queries, or urgent baby milk and diaper requests:',
   },
   footer: {
     aboutText:
