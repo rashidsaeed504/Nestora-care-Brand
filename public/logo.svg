@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 56" fill="none">
+  <!-- Cloud placeholder icon -->
+  <g transform="translate(4, 10)">
+    <path d="M26 26.5H11.5C7.91 26.5 5 23.59 5 20C5 16.73 7.41 14.02 10.55 13.57C10.74 8.76 14.73 5 19.6 5C23.58 5 26.96 7.51 28.16 11.08C29.07 10.4 30.24 10 31.5 10C34.54 10 37 12.46 37 15.5C37 15.79 36.98 16.07 36.93 16.34C39.26 17.15 41 19.38 41 22C41 25.31 38.31 28 35 28H26" 
+          fill="#D5E0CF" />
+    <path d="M22 24.5H10C7.24 24.5 5 22.26 5 19.5C5 17.02 6.81 14.97 9.2 14.58C9.55 10.32 13.11 7 17.5 7C21.07 7 24.1 9.25 25.17 12.45C25.99 11.85 27.01 11.5 28.1 11.5C30.86 11.5 33.1 13.74 33.1 16.5C33.1 16.76 33.08 17.01 33.04 17.26C35.12 17.99 36.6 20 36.6 22.35C36.6 25.33 34.18 27.75 31.2 27.75H22" 
+          fill="#F6CDB5" />
+    <circle cx="16" cy="18" r="1.5" fill="#3B2F2A" />
+    <circle cx="24" cy="18" r="1.5" fill="#3B2F2A" />
+    <path d="M18.5 21C19.2 21.8 20.8 21.8 21.5 21" stroke="#3B2F2A" stroke-width="1.2" stroke-linecap="round" />
+  </g>
+  <!-- Brand Wordmark -->
+  <text x="56" y="38" font-family="'Fraunces', Georgia, serif" font-size="30" font-weight="600" fill="#3B2F2A" letter-spacing="-0.02em">Nestora</text>
+</svg>

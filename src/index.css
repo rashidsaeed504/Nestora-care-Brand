@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Design system tokens: "Soft Cloud" */
+  --color-cream: #fbf4ea;
+  --color-sand: #f0e4d4;
+  --color-peach: #f6cdb5;
+  --color-peach-light: #fbe3d2;
+  --color-sage: #a9bfa3;
+  --color-sage-light: #d5e0cf;
+  --color-forest: #4e6b4f;
+  --color-cocoa: #3b2f2a;
+
+  /* Font family declarations */
+  --font-heading: 'Fraunces', Georgia, serif;
+  --font-body: 'Nunito Sans', system-ui, sans-serif;
+  --font-urdu: 'Noto Nastaliq Urdu', serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-cream);
+    color: var(--color-cocoa);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--color-cream);
+    color: var(--color-cocoa);
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Accessible focus styling - not a decorative border */
+  :focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* Reset default button and input borders */
+  button,
+  input,
+  textarea,
+  select {
+    border: none;
+    outline: none;
+    font-family: inherit;
+  }
+
+  /* Heading defaults */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
+    color: var(--color-cocoa);
+    font-weight: 600;
+  }
+}
+
+/* Gentle decorative float animation for clouds */
+@keyframes soft-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-soft-float {
+  animation: soft-float 5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-soft-float {
+    animation: none;
+  }
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
