@@ -17,6 +17,46 @@ import { Contact } from '@/pages/Contact';
 import { Policies } from '@/pages/Policies';
 import { NotFound } from '@/pages/NotFound';
 
+// Code-split admin bundle so it does not weigh down storefront mobile 4G users
+const AdminGuard = React.lazy(() =>
+  import('@/admin/components/AdminGuard').then((m) => ({ default: m.AdminGuard }))
+);
+const AdminLayout = React.lazy(() =>
+  import('@/admin/components/AdminLayout').then((m) => ({ default: m.AdminLayout }))
+);
+const AdminLogin = React.lazy(() =>
+  import('@/admin/pages/AdminLogin').then((m) => ({ default: m.AdminLogin }))
+);
+const AdminDashboard = React.lazy(() =>
+  import('@/admin/pages/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
+const AdminProducts = React.lazy(() =>
+  import('@/admin/pages/AdminProducts').then((m) => ({ default: m.AdminProducts }))
+);
+const AdminProductForm = React.lazy(() =>
+  import('@/admin/pages/AdminProductForm').then((m) => ({ default: m.AdminProductForm }))
+);
+const AdminCategories = React.lazy(() =>
+  import('@/admin/pages/AdminCategories').then((m) => ({ default: m.AdminCategories }))
+);
+const AdminOrders = React.lazy(() =>
+  import('@/admin/pages/AdminOrders').then((m) => ({ default: m.AdminOrders }))
+);
+const AdminSettings = React.lazy(() =>
+  import('@/admin/pages/AdminSettings').then((m) => ({ default: m.AdminSettings }))
+);
+
+const AdminLoadingFallback: React.FC = () => (
+  <div className="flex min-h-screen items-center justify-center bg-cream">
+    <div className="flex flex-col items-center gap-3">
+      <div className="h-10 w-10 animate-spin rounded-full border-none bg-forest/20 p-2">
+        <div className="h-full w-full rounded-full bg-forest" />
+      </div>
+      <span className="font-heading text-sm font-semibold text-cocoa">Loading Admin Portal...</span>
+    </div>
+  </div>
+);
+
 // Scroll to top helper on route transitions
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
@@ -28,48 +68,95 @@ const ScrollToTop: React.FC = () => {
   return null;
 };
 
-export const App: React.FC = () => {
+// Main layout controller (separates storefront layout from admin layout)
+const AppContent: React.FC = () => {
+  const location = useLocation();
+  const isAdminRoute = location.pathname.startsWith('/admin');
+
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
   return (
-    <BrowserRouter>
-      <ScrollToTop />
-      <div className="flex min-h-screen flex-col bg-cream font-body text-cocoa antialiased selection:bg-peach selection:text-cocoa">
-        {/* Header Shell */}
+    <div className="flex min-h-screen flex-col bg-cream font-body text-cocoa antialiased selection:bg-peach selection:text-cocoa">
+      {/* Storefront Header Shell (hidden on admin routes) */}
+      {!isAdminRoute && (
         <Header
           onOpenMobileNav={() => setIsMobileNavOpen(true)}
           onOpenCart={() => setIsCartOpen(true)}
         />
+      )}
 
-        {/* Main Content Area */}
-        <main className="flex-1">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/shop" element={<Shop />} />
-            <Route path="/category/:slug" element={<CategoryPage />} />
-            <Route path="/product/:slug" element={<ProductDetail />} />
-            <Route path="/cart" element={<CartPage />} />
-            <Route path="/checkout" element={<Checkout />} />
-            <Route path="/order-success/:orderNumber" element={<OrderSuccess />} />
-            <Route path="/order-success" element={<OrderSuccess />} />
-            <Route path="/track-order" element={<TrackOrder />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/contact" element={<Contact />} />
-            <Route path="/policies" element={<Policies />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </main>
+      {/* Main Content Area */}
+      <main className="flex-1">
+        <Routes>
+          {/* Storefront Routes */}
+          <Route path="/" element={<Home />} />
+          <Route path="/shop" element={<Shop />} />
+          <Route path="/category/:slug" element={<CategoryPage />} />
+          <Route path="/product/:slug" element={<ProductDetail />} />
+          <Route path="/cart" element={<CartPage />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/order-success/:orderNumber" element={<OrderSuccess />} />
+          <Route path="/order-success" element={<OrderSuccess />} />
+          <Route path="/track-order" element={<TrackOrder />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/policies" element={<Policies />} />
 
-        {/* Footer Shell */}
-        <Footer />
+          {/* Admin Authentication */}
+          <Route
+            path="/admin/login"
+            element={
+              <React.Suspense fallback={<AdminLoadingFallback />}>
+                <AdminLogin />
+              </React.Suspense>
+            }
+          />
 
-        {/* Mobile Navigation Drawer */}
+          {/* Protected Admin Portal Routes */}
+          <Route
+            path="/admin"
+            element={
+              <React.Suspense fallback={<AdminLoadingFallback />}>
+                <AdminGuard />
+              </React.Suspense>
+            }
+          >
+            <Route element={<AdminLayout />}>
+              <Route index element={<AdminDashboard />} />
+              <Route path="orders" element={<AdminOrders />} />
+              <Route path="products" element={<AdminProducts />} />
+              <Route path="products/new" element={<AdminProductForm />} />
+              <Route path="products/:id/edit" element={<AdminProductForm />} />
+              <Route path="categories" element={<AdminCategories />} />
+              <Route path="settings" element={<AdminSettings />} />
+            </Route>
+          </Route>
+
+          {/* 404 Route */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+
+      {/* Storefront Footer Shell (hidden on admin routes) */}
+      {!isAdminRoute && <Footer />}
+
+      {/* Mobile Navigation Drawer */}
+      {!isAdminRoute && (
         <MobileNav isOpen={isMobileNavOpen} onClose={() => setIsMobileNavOpen(false)} />
+      )}
 
-        {/* Slide-over Cart Drawer */}
-        <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
-      </div>
+      {/* Slide-over Cart Drawer */}
+      {!isAdminRoute && <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />}
+    </div>
+  );
+};
+
+export const App: React.FC = () => {
+  return (
+    <BrowserRouter>
+      <ScrollToTop />
+      <AppContent />
     </BrowserRouter>
   );
 };

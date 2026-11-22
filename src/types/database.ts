@@ -37,6 +37,7 @@ export interface Database {
           is_active?: boolean;
           created_at?: string;
         };
+        Relationships: [];
       };
       products: {
         Row: {
@@ -84,6 +85,7 @@ export interface Database {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       settings: {
         Row: {
@@ -113,6 +115,7 @@ export interface Database {
           whatsapp_number?: string | null;
           updated_at?: string;
         };
+        Relationships: [];
       };
       orders: {
         Row: {
@@ -163,6 +166,7 @@ export interface Database {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       order_items: {
         Row: {
@@ -192,6 +196,7 @@ export interface Database {
           quantity?: number;
           line_total?: never;
         };
+        Relationships: [];
       };
       admins: {
         Row: {
@@ -206,8 +211,10 @@ export interface Database {
           user_id?: string;
           created_at?: string;
         };
+        Relationships: [];
       };
     };
+    Views: Record<string, never>;
     Functions: {
       is_admin: {
         Args: Record<string, never>;
@@ -246,7 +253,9 @@ export interface Database {
 
 // Convenience Row types
 export type CategoryRow = Database['public']['Tables']['categories']['Row'];
+export type CategoryUpdate = Database['public']['Tables']['categories']['Update'];
 export type ProductRow = Database['public']['Tables']['products']['Row'];
+export type ProductUpdate = Database['public']['Tables']['products']['Update'];
 export type SettingsRow = Database['public']['Tables']['settings']['Row'];
 export type OrderRow = Database['public']['Tables']['orders']['Row'];
 export type OrderItemRow = Database['public']['Tables']['order_items']['Row'];

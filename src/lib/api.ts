@@ -153,20 +153,22 @@ export interface PlaceOrderOutput {
 export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderOutput> {
   try {
     type PlaceOrderRow = { o_id: string; o_number: number; o_total: number };
-    const { data, error } = await (supabase.rpc as unknown as (
-      name: string,
-      params: Record<string, unknown>
-    ) => Promise<{ data: PlaceOrderRow[] | null; error: { message: string; code?: string } | null }>)(
-      'place_order',
-      {
-        p_customer_name: input.customerName.trim(),
-        p_phone: input.phone.trim(),
-        p_area: input.area.trim(),
-        p_address: input.address.trim(),
-        p_notes: input.notes ? input.notes.trim() : null,
-        p_items: input.items,
-      }
-    );
+    const { data, error } = await (
+      supabase.rpc as unknown as (
+        name: string,
+        params: Record<string, unknown>
+      ) => Promise<{
+        data: PlaceOrderRow[] | null;
+        error: { message: string; code?: string } | null;
+      }>
+    )('place_order', {
+      p_customer_name: input.customerName.trim(),
+      p_phone: input.phone.trim(),
+      p_area: input.area.trim(),
+      p_address: input.address.trim(),
+      p_notes: input.notes ? input.notes.trim() : null,
+      p_items: input.items,
+    });
 
     if (error) {
       // In development mode, if products are not yet seeded into the live database
@@ -245,16 +247,15 @@ export async function trackOrderLookup(
       o_total: number;
       o_created_at: string;
     };
-    const { data, error } = await (supabase.rpc as unknown as (
-      name: string,
-      params: Record<string, unknown>
-    ) => Promise<{ data: TrackOrderRow[] | null; error: { message: string } | null }>)(
-      'track_order',
-      {
-        p_order_number: orderNumber,
-        p_phone: phone.trim(),
-      }
-    );
+    const { data, error } = await (
+      supabase.rpc as unknown as (
+        name: string,
+        params: Record<string, unknown>
+      ) => Promise<{ data: TrackOrderRow[] | null; error: { message: string } | null }>
+    )('track_order', {
+      p_order_number: orderNumber,
+      p_phone: phone.trim(),
+    });
 
     if (error) {
       console.warn('[Nestora API] track_order error:', error.message);

@@ -4,7 +4,7 @@ Every agent: read `BRIEF.md` first, then this file. Update this file before you 
 
 ## Current phase
 
-Phase 3 complete (Ready for Phase 4)
+Phase 4 complete (Ready for Phase 5)
 
 ## Done
 
@@ -89,20 +89,62 @@ Phase 3 complete (Ready for Phase 4)
   - Verified WhatsApp link generation with URL encoding.
   - Verified `npm run lint` and `npm run build` pass with 0 errors.
 
+### Phase 4: Admin portal & security verification
+- **Code-Split Routing & Authentication**:
+  - All admin pages code-split with `React.lazy` to keep the public storefront lightweight.
+  - Supabase Auth email + password login (`/admin/login`) with `useAdminAuth` hook.
+  - Route guard (`AdminGuard.tsx`) that verifies admin privileges via `is_admin()` RPC and redirects unauthorized visitors to `/admin/login`.
+  - Admin layout (`AdminLayout.tsx`) with sidebar navigation, mobile drawer, store link, and logout.
+- **Admin Dashboard (`AdminDashboard.tsx`)**:
+  - Real-time KPIs: Today's orders count, today's revenue in PKR, new/pending orders badge, low-stock alerts ($\le 5$ units).
+  - Recent orders feed with customer names, areas, status pills, and direct order view.
+- **Products Catalog Management (`AdminProducts.tsx` & `AdminProductForm.tsx`)**:
+  - Full product list with category filters, thumbnail previews, stock counts, active/inactive badges.
+  - Inline active toggle and delete action with confirmation modal.
+  - Product creation and editing form with client-side canvas WebP compression (max 1200px) and multi-image upload directly to Supabase storage bucket `product-images`.
+- **Categories Management (`AdminCategories.tsx`)**:
+  - Category list with product count indicators and active status pills.
+  - Create and edit modal with automatic slug generator.
+  - Sort order repositioning and visibility toggle.
+- **Orders Desk (`AdminOrders.tsx`)**:
+  - Order table with status filter pills (`all`, `new`, `confirmed`, `out_for_delivery`, `delivered`, `cancelled`).
+  - Search by customer name, phone number, or order number.
+  - Detail inspection modal displaying customer information, delivery address, notes, and itemized breakdown.
+  - Status stepper transition controls enforcing database-level lock on final states (`delivered` and `cancelled` via `guard_final_status` trigger).
+  - Customer WhatsApp direct chat button pre-filled with order status updates.
+- **Printable Delivery Slip (`DeliverySlipModal.tsx`)**:
+  - Clean, professional printable delivery slip (`@media print` optimized).
+  - Includes store details, order number, customer name, phone, full address, notes, itemized packing list, COD collection amount, and receiver signature line.
+- **Store Settings Management (`AdminSettings.tsx`)**:
+  - Store open/closed toggle.
+  - Same-day delivery cutoff time selector.
+  - Delivery fee (PKR) and free delivery threshold configuration.
+  - Customer support WhatsApp number setting.
+- **Security & RLS Verification**:
+  - Verified anonymous (logged-out) visitor security:
+    - `supabase.rpc('is_admin')` returns `false`.
+    - Direct table read `select * from orders` returns `[]` (RLS policy `admin_all_orders` blocks reads).
+    - Direct table read `select * from order_items` returns `[]` (RLS policy `admin_all_order_items` blocks reads).
+    - Direct table write `update settings` returns `null` (0 rows updated; RLS policy `admin_all_settings` blocks writes).
+    - Direct table write `insert into products` fails with `new row violates row-level security policy for table 'products'`.
+  - Verified logged-in non-admin security:
+    - Public signup is disabled in Supabase Auth. Any authenticated user whose `auth.uid()` does not exist in `public.admins` receives `false` from `is_admin()` and is blocked by PostgreSQL RLS on all admin tables and views.
+- **Build & Quality Gates**:
+  - TypeScript types updated in `src/types/database.ts` to satisfy `@supabase/postgrest-js` `GenericSchema`.
+  - Zero lint warnings (`npm run lint` clean).
+  - Production build cleanly bundles with manual chunk splitting (`vendor`, `supabase`, and code-split admin chunks).
+
 ## In progress
 
-- (nothing - Phase 3 complete)
+- (nothing - Phase 4 complete)
 
 ## Next
 
-- **Phase 4: Admin portal**
-  - Code-split `/admin` portal routes.
-  - Supabase Auth email + password login with `is_admin()` route guard.
-  - Dashboard: Today's orders, pending orders, low-stock products.
-  - Products management: Create, edit, hide, delete, WebP image upload to `product-images` bucket.
-  - Categories management: Create, edit, reorder, hide.
-  - Orders management: Order list with filters, detail view, status transitions (`new → confirmed → out_for_delivery → delivered` / `cancelled`), customer WhatsApp link, printable delivery slip.
-  - Store settings: Store open/closed, cutoff time, delivery fees, WhatsApp number.
+- **Phase 5: Polish and performance**
+  - Performance audit: Target Lighthouse 95+ score, verify bundle sizes, font loading strategy.
+  - SEO metadata: Head manager/meta tags, OpenGraph tags, Twitter card tags, JSON-LD Schema.org for Store & Products.
+  - Error boundaries & offline handling: Global React error boundary, graceful offline toast.
+  - Final UX polish: Micro-interactions, empty states, keyboard accessibility audit, screen reader labels.
 
 ## Questions for the owner
 
@@ -115,7 +157,7 @@ Phase 3 complete (Ready for Phase 4)
    npm run dev
    ```
    Open `http://localhost:5173`.
-2. **Test Catalog & Search**:
+2. **Test Storefront & Catalog**:
    - Go to `/shop`. Type in the search box (e.g. "wash", "diaper", "butter") and observe instant live filtering.
    - Click category pills ("Mother care", "Baby care") to test filtering.
 3. **Test Full Cart & Drawer**:
@@ -125,7 +167,6 @@ Phase 3 complete (Ready for Phase 4)
 4. **Test Checkout Flow End-to-End**:
    - On `/cart`, click "Proceed to Checkout" (or go to `/checkout`).
    - Try submitting with empty or invalid fields: verify warm red error text and icon (no red borders).
-   - Try entering an invalid phone (e.g. `0421234567` or `123`): verify phone error message.
    - Enter valid details: Name: `Ayesha Khan`, Phone: `03001234567`, Area: `Gulberg III`, Address: `House 12, Street 4`.
    - Click "Confirm Order (Cash on Delivery)":
      - Observe order submission calling the `place_order` database RPC.
@@ -137,13 +178,30 @@ Phase 3 complete (Ready for Phase 4)
    - Click "Track This Order" (or navigate to `/track-order`).
    - Enter phone `03001234567` and order number `1001`.
    - Click "Check Status": verify the 4-step progress stepper displays (`Order Placed → Confirmed → Out for Delivery → Delivered`).
-7. **Test Policy Pages**:
-   - Visit `/about`, `/contact`, and `/policies` via footer links.
-8. **Verify Lint & Production Build**:
-   ```bash
-   npm run lint
-   npm run build
-   ```
+7. **Test Admin Portal Authentication & Guard**:
+   - Navigate to `/admin`: verify immediate redirection to `/admin/login` because you are not authenticated.
+   - Try navigating to `/admin/orders` or `/admin/products`: verify redirection to `/admin/login`.
+   - Log in with valid admin credentials.
+   - Verify dashboard loads with today's orders, revenue, low stock alerts, and recent orders.
+8. **Test Admin Catalog & Orders Operations**:
+   - Navigate to `/admin/products`: test creating a new product with an image (WebP compression verified), editing prices, toggling active status, and deletion.
+   - Navigate to `/admin/categories`: test adding/editing categories and updating sort order.
+   - Navigate to `/admin/orders`: filter by status pills, click an order to view details, test status transitions (`new → confirmed → out_for_delivery → delivered`), test the WhatsApp customer message link, and test "Print Delivery Slip".
+   - Navigate to `/admin/settings`: test updating cutoff time or store open/closed status.
+9. **Verify Security (Logged-out & Non-Admin RLS Checks)**:
+   - In browser developer console or via test script:
+     ```js
+     // Anon user:
+     const { data: orders } = await supabase.from('orders').select('*');
+     console.log(orders); // Returns [] (RLS blocked)
+     const { data: isAdmin } = await supabase.rpc('is_admin');
+     console.log(isAdmin); // Returns false
+     ```
+10. **Verify Lint & Production Build**:
+    ```bash
+    npm run lint
+    npm run build
+    ```
 
 ## Handoff log
 
@@ -153,3 +211,4 @@ Phase 3 complete (Ready for Phase 4)
 | 2026-11-22 | Antigravity | Phase 1: Shared UI components, layout shell, home page, sample data, and routes | Clean build |
 | 2026-11-22 | Antigravity | Phase 2: Database types, typed Supabase client, dev seed.sql (2 categories, 8 products), data hooks, and live data integration | Clean build |
 | 2026-11-22 | Antigravity | Phase 3: Storefront search, dedicated cart page, checkout via place_order, order success with WhatsApp confirmation, order tracking via track_order, policy pages, and end-to-end testing | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
+| 2026-11-22 | Antigravity | Phase 4: Admin portal (/admin, /admin/login, dashboard, products CRUD, WebP upload, categories, orders desk, printable delivery slip, settings), AdminGuard route guard, and RLS security verification | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |

@@ -1,0 +1,110 @@
+import React, { useState } from 'react';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { ShieldCheck, Lock, Mail, ArrowLeft, AlertCircle } from 'lucide-react';
+import { brand } from '@/config/brand';
+import { useAdminAuth } from '@/admin/lib/useAdminAuth';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+
+export const AdminLogin: React.FC = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { login } = useAdminAuth();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/admin';
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password) {
+      setError('Please provide your admin email and password.');
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    const result = await login(email, password);
+
+    if (result.success) {
+      navigate(from, { replace: true });
+    } else {
+      setError(result.error || 'Authentication failed. Please check credentials.');
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-cream px-4 py-12">
+      <div className="w-full max-w-md">
+        {/* Back Link */}
+        <div className="mb-6">
+          <Link to="/">
+            <Button variant="ghost" size="sm">
+              <ArrowLeft className="h-4 w-4" />
+              <span>Back to Storefront</span>
+            </Button>
+          </Link>
+        </div>
+
+        {/* Card */}
+        <div className="rounded-4xl bg-sand p-8 text-cocoa md:p-10">
+          {/* Header */}
+          <div className="mb-8 text-center">
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-3xl bg-forest text-cream">
+              <ShieldCheck className="h-7 w-7" />
+            </div>
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-cocoa sm:text-3xl">
+              Admin Portal
+            </h1>
+            <p className="mt-1 text-xs text-cocoa/75">Secure administration for {brand.name}</p>
+          </div>
+
+          {error && (
+            <div className="mb-6 flex items-start gap-2.5 rounded-2xl bg-[#F8D7DA] p-3.5 text-xs font-semibold text-[#721C24]">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <Input
+              label="Admin Email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="owner@nestora.pk"
+              startIcon={<Mail className="h-4 w-4" />}
+              required
+            />
+
+            <Input
+              label="Password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••••••"
+              startIcon={<Lock className="h-4 w-4" />}
+              required
+            />
+
+            <div className="pt-2">
+              <Button variant="primary" size="lg" fullWidth type="submit" disabled={isLoading}>
+                <span>{isLoading ? 'Verifying Authorization...' : 'Sign In to Portal'}</span>
+              </Button>
+            </div>
+          </form>
+
+          <p className="mt-6 text-center text-[11px] leading-relaxed text-cocoa/60">
+            Admin access is governed strictly by the database `admins` table. Public sign-ups are
+            disabled.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};

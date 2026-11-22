@@ -1,13 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ArrowLeft,
-  Search,
-  Truck,
-  CheckCircle2,
-  AlertCircle,
-  MessageCircle,
-} from 'lucide-react';
+import { ArrowLeft, Search, Truck, CheckCircle2, AlertCircle, MessageCircle } from 'lucide-react';
 import { copy } from '@/config/copy';
 import { brand } from '@/config/brand';
 import { Button } from '@/components/ui/Button';
