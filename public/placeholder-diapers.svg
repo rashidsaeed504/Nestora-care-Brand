@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none">
+  <rect width="320" height="320" rx="40" fill="#FBE3D2" />
+  <!-- Diaper Pack Shape -->
+  <rect x="75" y="80" width="170" height="175" rx="32" fill="#FBF4EA" />
+  <rect x="90" y="95" width="140" height="42" rx="14" fill="#A9BFA3" />
+  <!-- Handle ribbon -->
+  <path d="M125 80V60C125 50 135 44 160 44C185 44 195 50 195 60V80" stroke="#4E6B4F" stroke-width="8" stroke-linecap="round" />
+  <!-- Diaper Illustration -->
+  <path d="M115 155C115 150 120 145 125 145H195C200 145 205 150 205 155C205 185 188 215 160 215C132 215 115 185 115 155Z" fill="#F6CDB5" />
+  <path d="M135 152H185" stroke="#4E6B4F" stroke-width="4" stroke-linecap="round" />
+  <!-- Text -->
+  <text x="160" y="240" font-family="'Nunito Sans', sans-serif" font-size="12" font-weight="800" fill="#3B2F2A" text-anchor="middle">NEWBORN • 48 PK</text>
+  <!-- Cloud bubbles -->
+  <circle cx="85" cy="85" r="16" fill="#D5E0CF" opacity="0.7" />
+  <circle cx="240" cy="220" r="22" fill="#D5E0CF" opacity="0.6" />
+</svg>

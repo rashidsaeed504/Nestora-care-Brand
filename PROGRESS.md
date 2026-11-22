@@ -4,65 +4,96 @@ Every agent: read `BRIEF.md` first, then this file. Update this file before you 
 
 ## Current phase
 
-Phase 0 complete (Ready for Phase 1)
+Phase 1 complete (Ready for Phase 2)
 
 ## Done
 
+### Phase 0: Project setup
 - Initialized Git repository and set up comprehensive `.gitignore`.
 - Corrected schema directory location to `supabase/schema.sql`.
 - Initialized Vite + React 18 + TypeScript environment with path aliases (`@/*`).
-- Configured Tailwind CSS with "Soft Cloud" design tokens:
-  - Colours: `cream` (`#FBF4EA`), `sand` (`#F0E4D4`), `peach` (`#F6CDB5`), `peach-light` (`#FBE3D2`), `sage` (`#A9BFA3`), `sage-light` (`#D5E0CF`), `forest` (`#4E6B4F`), `cocoa` (`#3B2F2A`).
-  - Typography: `Fraunces` (heading), `Nunito Sans` (body/UI), `Noto Nastaliq Urdu` (reserved Urdu stack). Loaded via Google Fonts with `display=swap`.
-  - Border radii: `rounded-4xl`, `rounded-5xl`, `rounded-arch-t`, `rounded-arch-b`, `rounded-pill`.
-  - Shadows: strictly subtle floating shadow only for floating layers (`shadow-floating`), zero shadows on static elements.
-  - Hard rules enforced in base styles: zero borders, zero gradients, focus outline with offset for accessibility.
-- Created placeholder logo `public/logo.svg` (cloud icon + Fraunces wordmark) and favicon `public/favicon.svg`.
-- Implemented `src/config/brand.ts`: single source of truth for brand name, tagline, description, contacts, market rules (Lahore same-day, COD), colors, and fonts.
-- Implemented `src/config/copy.ts`: centralized copy and microcopy for all pages and components, structured for future Urdu localization.
-- Implemented `src/lib/format.ts`: PKR currency formatting (`Rs. 1,250`), Pakistani phone validation and normalization (`03XXXXXXXXX`), WhatsApp link generator (`wa.me`), and Zod validation schema.
-- Implemented `src/lib/supabase.ts`: Supabase client adhering strictly to security rule (anon key only, graceful dev fallback when keys not yet set).
-- Implemented `src/store/cart.ts`: Zustand store with `localStorage` persistence.
-- Created directory structure with placeholders for `src/components/`, `src/pages/`, `src/admin/`.
-- Configured `.env.example`, `eslint.config.js` (flat config for ESLint 9), `.prettierrc`, and `README.md` with complete run and setup instructions.
-- Verified build and lint (`npm run lint`, `npm run build`, `npm run format`) with 0 errors.
+- Configured Tailwind CSS with "Soft Cloud" design tokens (`cream`, `sand`, `peach`, `peach-light`, `sage`, `sage-light`, `forest`, `cocoa`).
+- Loaded `Fraunces` and `Nunito Sans` via Google Fonts (`display=swap`) and reserved Urdu font stack.
+- Created placeholder logo `public/logo.svg` and favicon `public/favicon.svg`.
+- Implemented `src/config/brand.ts`, `src/config/copy.ts`, `src/lib/format.ts`, `src/lib/supabase.ts`, and `src/store/cart.ts`.
+- Configured `.env.example`, `eslint.config.js`, `.prettierrc`, and `README.md`.
+
+### Phase 1: Design system and layout shell
+- **Strict Hard Rules Compliance Audit**:
+  - Zero borders: Verified 0 borders across cards, inputs, sections, and buttons.
+  - Zero gradients: Solid color blocks only throughout the entire app.
+  - Zero glassmorphism: No blur overlays or "AI template" effects.
+  - Zero static shadows: Subtle `shadow-floating` only on floating layers (`MobileNav`, `CartDrawer`).
+  - Accessibility: `:focus-visible` with 2px forest outline and offset.
+  - WCAG AA contrast verified for all text pairings on cream, sand, peach, sage, and forest.
+- **Shared UI Components (`src/components/ui/`)**:
+  - `Button`: Pill shape, primary (`bg-forest text-cream`), secondary (`bg-peach text-cocoa`), sand, ghost. Zero borders, active scaling.
+  - `Pill`: Soft status/category pill tag in sage, peach, sand, forest, cream variants.
+  - `Input`: Sand background, zero border, `rounded-2xl`, generous padding, warm red error text with icon (never a red border).
+  - `ArchTile`: Category tiles with alternating arch shapes (round top `rounded-t-[3.5rem]` vs round bottom `rounded-b-[3.5rem]`) to avoid uniform grids.
+  - `ProductCard`: `peach-light` card block, arch image mask in `sage-light`, formatted PKR price (`Rs. 1,250`), primary "Add to cart" pill button with immediate feedback.
+  - `CloudDivider`: Responsive SVG cloud and soft-wave transition dividers, replacing hard dividing lines.
+  - `DecorativeShapes`: Gentle floating cloud and crescent moon shapes for hero and section backdrops.
+- **Layout Shell (`src/components/layout/`)**:
+  - `Header`: Announcement notice for Lahore same-day COD, brand wordmark logo, desktop navigation, WhatsApp quick link, live cart item counter, and mobile hamburger button.
+  - `Footer`: Cream-to-sand cloud transition, brand description, Lahore service guarantee, customer care links, and WhatsApp support.
+  - `MobileNav`: Sliding navigation drawer with backdrop, links, same-day delivery badge, and direct WhatsApp contact.
+  - `CartDrawer`: Slide-over floating cart drawer with live Zustand store synchronization, quantity adjustment, item removal, and subtotal calculation.
+- **Home Page Sections (`src/pages/Home.tsx`)**:
+  1. Hero: Peach block with cloud/moon shapes, clear value promise, "Shop Essentials" CTA, and cloud divider.
+  2. Category Tiles: 4 organic alternating arch tiles for baby and mother care.
+  3. Featured Products: 6 curated products in `peach-light` blocks with `sage-light` arch masks.
+  4. Same-Day Delivery Band: Solid `sage-light` band bounded by soft-wave dividers detailing the 6:00 PM cut-off.
+  5. Why Us: 3 short points in solid color blocks (01, 02, 03) without icon circles.
+  6. WhatsApp Strip: Sand block with direct chat CTA.
+- **Sample Data & Storefront Routes**:
+  - Created `src/data/sampleData.ts` and 6 custom SVG product illustrations in `public/`.
+  - Added storefront pages: `Home`, `Shop`, `CategoryPage`, `ProductDetail` (with "Same-day in Lahore" note), `TrackOrder`, `Checkout`, and `NotFound`.
+- **Quality Verification**:
+  - `npm run lint` passes with 0 errors and 0 warnings.
+  - `npm run build` passes with 0 errors.
 
 ## In progress
 
-- (nothing - Phase 0 complete)
+- (nothing - Phase 1 complete)
 
 ## Next
 
-- **Phase 1: Design system and layout shell**
-  - Implement shared components (`Button`, `Pill`, `ArchTile`, `ProductCard`, `CloudDivider`, `Input`).
-  - Implement layout shell: Header, Footer, Mobile navigation drawer.
-  - Implement Home page structure with hard-coded sample data.
-  - Strict compliance checks: no borders, no gradients, arch/cloud shapes, WCAG AA contrast.
+- **Phase 2: Supabase and data layer**
+  - Owner executes `supabase/schema.sql` in the Supabase SQL editor.
+  - Connect Supabase client with typed data queries/hooks.
+  - Provide dev-only `seed.sql` with sample categories and products.
+  - Replace hardcoded sample data on Home and Shop with live Supabase data.
 
 ## Questions for the owner
 
-- Corrected directory typo `superbase/` to `supabase/schema.sql`. Please ensure that your Supabase project executes `supabase/schema.sql` prior to Phase 2.
+- Please confirm when you have executed `supabase/schema.sql` in your Supabase project so Phase 2 data integration can proceed.
 
 ## How to test what exists
 
-1. **Development server test**:
+1. **Development Server**:
    ```bash
    npm run dev
    ```
-   Open `http://localhost:5173` in a browser. Verify the Phase 0 verification page renders with the cloud logo, Fraunces serif headings, Nunito Sans body, Soft Cloud color palette blocks, and verified `formatPKR(1250)` (`Rs. 1,250`) and Pakistani phone validation.
-2. **Lint check**:
+   Open `http://localhost:5173`.
+2. **Visual & Design System Tests**:
+   - Verify the "Soft Cloud" theme: no borders on cards, buttons, or inputs; no gradients; soft SVG cloud transitions.
+   - Observe the alternating arch category tiles (round top vs round bottom).
+   - Test responsive layout on mobile viewport (hamburger menu opens `MobileNav` drawer).
+3. **Cart & Interactive Tests**:
+   - Click "Add to cart" on any product card or the product detail page (`/product/gentle-baby-wash`).
+   - Observe the button feedback ("Added to cart") and the header cart badge updating.
+   - Click the cart button in the header: verify `CartDrawer` opens with items, quantity increment/decrement, and subtotal.
+   - Navigate to `/shop`, `/track-order`, and `/checkout` to inspect page shells.
+4. **Build & Lint Verification**:
    ```bash
    npm run lint
-   ```
-   Should exit with code 0 and 0 errors.
-3. **TypeScript & Production build check**:
-   ```bash
    npm run build
    ```
-   Should typecheck cleanly and produce output in `dist/`.
 
 ## Handoff log
 
 | Date | Agent | What changed | State of the build |
 |---|---|---|---|
-| 2026-11-22 | Antigravity | Phase 0 setup: Vite + React + TS + Tailwind tokens + fonts + brand.ts + copy.ts + format.ts + supabase.ts + cart.ts + ESLint + Prettier + README | Clean build (`npm run build` & `npm run lint` pass with 0 errors) |
+| 2026-11-22 | Antigravity | Phase 0 setup: Vite + React + TS + Tailwind tokens + fonts + brand/copy configs + formatters | Clean build |
+| 2026-11-22 | Antigravity | Phase 1: Shared UI components (Button, Pill, Input, ArchTile, ProductCard, CloudDivider), Header, Footer, MobileNav, CartDrawer, Home page, sample data, and routes | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |

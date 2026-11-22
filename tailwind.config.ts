@@ -28,6 +28,8 @@ const config: Config = {
         '5xl': '2.5rem',
         'arch-t': '2.5rem 2.5rem 0 0',
         'arch-b': '0 0 2.5rem 2.5rem',
+        'arch-t-lg': '3.5rem 3.5rem 1.5rem 1.5rem',
+        'arch-b-lg': '1.5rem 1.5rem 3.5rem 3.5rem',
         pill: '9999px',
       },
       boxShadow: {

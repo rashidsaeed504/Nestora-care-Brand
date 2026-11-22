@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none">
+  <rect width="320" height="320" rx="40" fill="#D5E0CF" />
+  <!-- Bottle body -->
+  <path d="M125 105C125 96 132 88 142 88H178C188 88 195 96 195 105V120H125V105Z" fill="#F0E4D4" />
+  <rect x="146" y="65" width="28" height="23" rx="4" fill="#A9BFA3" />
+  <path d="M140 65H180V73H140V65Z" fill="#4E6B4F" />
+  <!-- Pump head -->
+  <path d="M160 65V48H132C126 48 122 52 122 58C122 60 123 62 125 64" stroke="#4E6B4F" stroke-width="8" stroke-linecap="round" />
+  <!-- Main bottle -->
+  <rect x="105" y="120" width="110" height="150" rx="36" fill="#FBF4EA" />
+  <rect x="120" y="155" width="80" height="70" rx="16" fill="#FBE3D2" />
+  <!-- Gentle chamomile leaf icon -->
+  <circle cx="160" cy="182" r="10" fill="#F6CDB5" />
+  <path d="M160 172C160 162 172 165 172 175C165 175 160 172 160 172Z" fill="#4E6B4F" />
+  <text x="160" y="210" font-family="'Nunito Sans', sans-serif" font-size="11" font-weight="700" fill="#3B2F2A" text-anchor="middle">BABY WASH</text>
+  <!-- Decorative cloud bubble -->
+  <circle cx="230" cy="110" r="18" fill="#F6CDB5" opacity="0.6" />
+  <circle cx="90" cy="235" r="14" fill="#F6CDB5" opacity="0.5" />
+</svg>
