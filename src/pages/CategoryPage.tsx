@@ -61,6 +61,63 @@ export const CategoryPage: React.FC = () => {
   }, [parentCategory, category]);
 
   const hasSubcategories = isParent && childSubcategories.length > 0;
+  const topActiveCategories = useMemo(
+    () =>
+      categories
+        .filter((c) => !c.parent_id && c.is_active)
+        .sort((a, b) => a.sort_order - b.sort_order),
+    [categories]
+  );
+
+  if (!categoriesLoading && !category && categories.length > 0) {
+    return (
+      <div className="bg-cream py-16 text-center md:py-24">
+        <SEOHead
+          title="Category Not Found | Nestora"
+          description="This category could not be found. Browse all mother and baby care essentials on Nestora."
+        />
+        <div className="mx-auto max-w-lg px-4">
+          <div className="mx-auto mb-5 inline-flex h-20 w-20 items-center justify-center rounded-t-full rounded-b-3xl bg-peach-light font-heading text-2xl font-extrabold text-forest">
+            404
+          </div>
+          <h1 className="font-heading text-3xl font-bold text-cocoa">Category Not Found</h1>
+          <p className="mt-3 text-sm leading-relaxed text-cocoa/80 sm:text-base">
+            We couldn&apos;t find that category. It may have been moved or renamed.
+          </p>
+
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Button to="/shop" variant="primary" size="md">
+              Browse All Essentials
+            </Button>
+            <Button to="/" variant="sand" size="md">
+              Back to Home
+            </Button>
+          </div>
+
+          {topActiveCategories.length > 0 && (
+            <div className="mt-10 rounded-4xl bg-sand/75 p-5">
+              <span className="text-xs font-bold uppercase tracking-wider text-forest">
+                Explore Active Categories
+              </span>
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                {topActiveCategories.map((cat) => (
+                  <Button
+                    key={cat.id}
+                    to={`/category/${cat.slug}`}
+                    variant="soft"
+                    size="sm"
+                    className="!bg-cream"
+                  >
+                    {cat.name}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-cream py-4 md:py-10">

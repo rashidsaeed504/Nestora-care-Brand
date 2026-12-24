@@ -195,13 +195,13 @@ export const Footer: React.FC = () => {
               Delivery &amp; Returns
             </Link>
             <Link
-              to="/policies"
+              to="/privacy"
               className="inline-flex min-h-[40px] items-center hover:text-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-cream"
             >
               Privacy Policy
             </Link>
             <Link
-              to="/policies"
+              to="/terms"
               className="inline-flex min-h-[40px] items-center hover:text-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-cream"
             >
               Terms of Service

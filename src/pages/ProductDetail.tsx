@@ -55,15 +55,27 @@ export const ProductDetail: React.FC = () => {
 
   if (!product) {
     return (
-      <div className="bg-cream py-20 text-center">
-        <h1 className="font-heading text-3xl font-bold text-cocoa">Product Not Found</h1>
-        <p className="mt-2 text-sm text-cocoa/70">
-          The product you are looking for does not exist.
-        </p>
-        <div className="mt-6">
-          <Button to="/shop" variant="primary" size="md">
-            Return to Shop
-          </Button>
+      <div className="bg-cream py-16 text-center md:py-24">
+        <SEOHead
+          title="Product Not Found | Nestora"
+          description="This product could not be found on Nestora."
+        />
+        <div className="mx-auto max-w-lg px-4">
+          <div className="mx-auto mb-5 inline-flex h-20 w-20 items-center justify-center rounded-t-full rounded-b-3xl bg-peach-light font-heading text-2xl font-extrabold text-forest">
+            404
+          </div>
+          <h1 className="font-heading text-3xl font-bold text-cocoa">Product Not Found</h1>
+          <p className="mt-3 text-sm leading-relaxed text-cocoa/80 sm:text-base">
+            The product you are looking for does not exist or is no longer available.
+          </p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Button to="/shop" variant="primary" size="md">
+              Browse Shop
+            </Button>
+            <Button to="/" variant="sand" size="md">
+              Back to Home
+            </Button>
+          </div>
         </div>
       </div>
     );

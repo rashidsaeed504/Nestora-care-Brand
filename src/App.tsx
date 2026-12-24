@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { MobileNav } from '@/components/layout/MobileNav';
@@ -128,6 +128,19 @@ const AppContent: React.FC = () => {
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/policies" element={<Policies />} />
+          <Route path="/delivery" element={<Policies section="delivery" />} />
+          <Route path="/returns" element={<Policies section="delivery" />} />
+          <Route path="/privacy" element={<Policies section="privacy" />} />
+          <Route path="/privacy-policy" element={<Policies section="privacy" />} />
+          <Route path="/terms" element={<Policies section="terms" />} />
+          <Route path="/terms-of-service" element={<Policies section="terms" />} />
+
+          {/* Helpful Storefront Route Aliases */}
+          <Route path="/products" element={<Navigate to="/shop" replace />} />
+          <Route path="/categories" element={<Navigate to="/shop" replace />} />
+          <Route path="/register" element={<Navigate to="/signup" replace />} />
+          <Route path="/orders" element={<Navigate to="/account/orders" replace />} />
+          <Route path="/reviews" element={<Navigate to="/account/reviews" replace />} />
 
           {/* Customer Authentication & Account */}
           <Route path="/login" element={<Login />} />
@@ -170,10 +183,12 @@ const AppContent: React.FC = () => {
               <Route path="everyday-needs" element={<AdminEverydayNeeds />} />
               <Route path="reviews" element={<AdminReviews />} />
               <Route path="settings" element={<AdminSettings />} />
+              <Route path="*" element={<NotFound isAdmin />} />
             </Route>
           </Route>
 
-          {/* 404 Route */}
+          {/* Dedicated 404 & Catch-All Route */}
+          <Route path="/404" element={<NotFound />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
