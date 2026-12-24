@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { invalidateStorefrontCache } from '@/lib/api';
 import type {
   CategoryRow,
   CategoryUpdate,
@@ -109,6 +110,59 @@ export async function uploadProductImage(file: File): Promise<string> {
 
   const { data } = supabase.storage.from('product-images').getPublicUrl(fileName);
   return data.publicUrl;
+}
+
+const ALLOWED_CATEGORY_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const MAX_CATEGORY_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+/**
+ * Validates, resizes to max 800px WebP (quality 0.85), and uploads a category tile image
+ * to `product-images` bucket under `categories/<categoryId>-<timestamp>.webp`.
+ */
+export async function uploadCategoryImage(file: File, categoryId: string): Promise<string> {
+  if (!ALLOWED_CATEGORY_IMAGE_TYPES.has(file.type)) {
+    throw new Error('Please choose a JPG, PNG, or WebP image.');
+  }
+  if (file.size > MAX_CATEGORY_IMAGE_BYTES) {
+    throw new Error('Image must be 5 MB or smaller.');
+  }
+
+  const webpBlob = await compressImageToWebP(file, 800);
+  const safeId = categoryId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const objectPath = `categories/${safeId}-${Date.now()}.webp`;
+
+  const { error: uploadError } = await supabase.storage
+    .from('product-images')
+    .upload(objectPath, webpBlob, {
+      contentType: 'image/webp',
+      cacheControl: '31536000',
+      upsert: false,
+    });
+
+  if (uploadError) {
+    throw new Error(`Upload failed: ${uploadError.message}`);
+  }
+
+  const { data } = supabase.storage.from('product-images').getPublicUrl(objectPath);
+  return data.publicUrl;
+}
+
+/**
+ * Best-effort removal of an old storage object in `product-images` from its public URL.
+ * Only call after the new URL (or null) has already been persisted to the database.
+ */
+export async function deleteCategoryImageObject(publicUrl: string | null | undefined): Promise<void> {
+  if (!publicUrl) return;
+  try {
+    const marker = '/product-images/';
+    const idx = publicUrl.indexOf(marker);
+    if (idx === -1) return;
+    const objectPath = decodeURIComponent(publicUrl.slice(idx + marker.length).split('?')[0]);
+    if (!objectPath.startsWith('categories/')) return;
+    await supabase.storage.from('product-images').remove([objectPath]);
+  } catch {
+    // Best-effort cleanup: ignore failures
+  }
 }
 
 // -------------------------------------------------------------------------
@@ -300,6 +354,7 @@ export interface CategoryFormData {
   sort_order: number;
   is_active: boolean;
   parent_id?: string | null;
+  image_url?: string | null;
 }
 
 export async function createCategory(payload: CategoryFormData): Promise<CategoryRow> {
@@ -312,11 +367,13 @@ export async function createCategory(payload: CategoryFormData): Promise<Categor
       sort_order: payload.sort_order,
       is_active: payload.is_active,
       parent_id: payload.parent_id || null,
+      image_url: payload.image_url ?? null,
     })
     .select()
     .single();
 
   if (error) throw new Error(mapCategoryError(error));
+  invalidateStorefrontCache();
   return data;
 }
 
@@ -332,6 +389,7 @@ export async function updateCategory(
   if (payload.sort_order !== undefined) updates.sort_order = payload.sort_order;
   if (payload.is_active !== undefined) updates.is_active = payload.is_active;
   if (payload.parent_id !== undefined) updates.parent_id = payload.parent_id;
+  if (payload.image_url !== undefined) updates.image_url = payload.image_url;
 
   const { data, error } = await supabase
     .from('categories')
@@ -341,17 +399,20 @@ export async function updateCategory(
     .single();
 
   if (error) throw new Error(mapCategoryError(error));
+  invalidateStorefrontCache();
   return data;
 }
 
 export async function toggleCategoryActive(id: string, isActive: boolean): Promise<void> {
   const { error } = await supabase.from('categories').update({ is_active: isActive }).eq('id', id);
   if (error) throw new Error(mapCategoryError(error));
+  invalidateStorefrontCache();
 }
 
 export async function deleteCategory(id: string): Promise<void> {
   const { error } = await supabase.from('categories').delete().eq('id', id);
   if (error) throw new Error(mapCategoryError(error));
+  invalidateStorefrontCache();
 }
 
 export async function reorderCategorySiblings(
@@ -401,6 +462,46 @@ export async function reorderCategorySiblings(
     .update({ sort_order: targetOrder })
     .eq('id', target.id);
   if (err2) throw new Error(mapCategoryError(err2));
+  invalidateStorefrontCache();
+}
+
+/**
+ * Reorders Everyday Needs (all subcategories, regardless of parent department)
+ * so the admin can control the exact left-to-right display order on PC homepage.
+ */
+export async function reorderEverydayNeeds(
+  categoryId: string,
+  direction: 'up' | 'down'
+): Promise<void> {
+  const categories = await getAdminCategories();
+  const needs = categories
+    .filter((c) => Boolean(c.parent_id))
+    .sort((a, b) => a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at));
+
+  const currentIndex = needs.findIndex((c) => c.id === categoryId);
+  if (currentIndex === -1) return;
+
+  const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+  if (targetIndex < 0 || targetIndex >= needs.length) return;
+
+  // Normalize sequential sort_orders and swap the two entries cleanly
+  const reordered = [...needs];
+  const [moved] = reordered.splice(currentIndex, 1);
+  reordered.splice(targetIndex, 0, moved);
+
+  await Promise.all(
+    reordered.map(async (item, index) => {
+      const nextOrder = index + 1;
+      if (item.sort_order !== nextOrder) {
+        const { error } = await supabase
+          .from('categories')
+          .update({ sort_order: nextOrder })
+          .eq('id', item.id);
+        if (error) throw new Error(mapCategoryError(error));
+      }
+    })
+  );
+  invalidateStorefrontCache();
 }
 
 export async function getCategoryProductCount(id: string): Promise<number> {

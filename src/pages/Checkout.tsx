@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { ArrowLeft, Truck, ShieldCheck, AlertCircle, User } from 'lucide-react';
 import { copy } from '@/config/copy';
 import { brand } from '@/config/brand';
-import { formatPKR, normalizePakistaniPhone, isValidPakistaniPhone } from '@/lib/format';
+import { formatPKR, formatCutoffTime, normalizePakistaniPhone, isValidPakistaniPhone } from '@/lib/format';
 import { useCartStore } from '@/store/cart';
 import { useOrderStore } from '@/store/order';
 import { useSettings } from '@/hooks/useData';
@@ -70,8 +70,7 @@ export const Checkout: React.FC = () => {
   const deliveryFee = subtotal === 0 ? 0 : isFreeDelivery ? 0 : standardFee;
   const total = subtotal + deliveryFee;
 
-  const rawCutoff = settings?.same_day_cutoff || '18:00';
-  const cutoffTime = rawCutoff.startsWith('18') ? '6:00 PM' : rawCutoff.slice(0, 5);
+  const cutoffTime = formatCutoffTime(settings?.same_day_cutoff);
 
   const {
     register,

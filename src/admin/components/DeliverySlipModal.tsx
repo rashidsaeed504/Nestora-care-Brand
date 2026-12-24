@@ -18,7 +18,7 @@ export const DeliverySlipModal: React.FC<DeliverySlipModalProps> = ({ order, onC
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-cocoa/50 p-4 print:bg-white print:p-0">
       {/* Modal Card */}
-      <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-4xl bg-cream p-6 shadow-floating md:p-8 print:m-0 print:max-h-none print:w-full print:p-8 print:shadow-none">
+      <div className="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-4xl bg-cream p-6 shadow-floating md:p-8 print:m-0 print:max-h-none print:w-full print:p-8 print:shadow-none">
         {/* Actions Bar (hidden on print) */}
         <div className="mb-6 flex items-center justify-between print:hidden">
           <span className="rounded-pill bg-sage-light px-3.5 py-1 text-xs font-bold text-cocoa">
@@ -26,15 +26,19 @@ export const DeliverySlipModal: React.FC<DeliverySlipModalProps> = ({ order, onC
           </span>
 
           <div className="flex items-center gap-2">
-            <Button variant="primary" size="sm" onClick={handlePrint}>
-              <Printer className="h-4 w-4" />
-              <span>Print Slip</span>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handlePrint}
+              leadingIcon={<Printer className="h-4 w-4" />}
+            >
+              Print Slip
             </Button>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="rounded-2xl bg-sand p-2 text-cocoa hover:bg-peach-light"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-2xl bg-sand p-2 text-cocoa hover:bg-peach-light"
             >
               <X className="h-5 w-5" />
             </button>

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, Trash2, Plus, Minus, ShoppingBag, ArrowRight, Truck } from 'lucide-react';
 import { useCartStore } from '@/store/cart';
 import { useSettings } from '@/hooks/useData';
-import { formatPKR } from '@/lib/format';
+import { formatPKR, formatCutoffTime } from '@/lib/format';
 import { copy } from '@/config/copy';
 import { Button } from '@/components/ui/Button';
 import { SEOHead } from '@/components/seo/SEOHead';
@@ -19,8 +19,7 @@ export const CartPage: React.FC = () => {
   const deliveryFee = subtotal === 0 ? 0 : isFreeDelivery ? 0 : standardFee;
   const total = subtotal + deliveryFee;
 
-  const rawCutoff = settings?.same_day_cutoff || '18:00';
-  const cutoffTime = rawCutoff.startsWith('18') ? '6:00 PM' : rawCutoff.slice(0, 5);
+  const cutoffTime = formatCutoffTime(settings?.same_day_cutoff);
 
   if (items.length === 0) {
     return (
@@ -73,13 +72,15 @@ export const CartPage: React.FC = () => {
               {copy.cart.title}
             </h1>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={clearCart}
-            className="rounded p-1 text-xs font-semibold text-cocoa/50 transition-colors hover:text-[#B33A3A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+            className="text-cocoa/60 hover:text-[#B33A3A]"
           >
             Clear Basket
-          </button>
+          </Button>
         </div>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -114,14 +115,14 @@ export const CartPage: React.FC = () => {
 
                   <div className="mt-3 flex items-center justify-between">
                     {/* Quantity Selector */}
-                    <div className="inline-flex items-center rounded-pill bg-cream px-3 py-1">
+                    <div className="inline-flex items-center rounded-pill bg-cream p-1">
                       <button
                         type="button"
                         onClick={() => updateQuantity(item.id, item.quantity - 1)}
                         aria-label="Decrease quantity"
-                        className="flex h-5 w-5 items-center justify-center text-cocoa hover:text-forest"
+                        className="flex h-10 w-10 min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-cocoa hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
                       >
-                        <Minus className="h-3 w-3" />
+                        <Minus className="h-4 w-4 shrink-0" />
                       </button>
                       <span className="mx-3 text-xs font-bold text-cocoa">{item.quantity}</span>
                       <button
@@ -129,9 +130,9 @@ export const CartPage: React.FC = () => {
                         onClick={() => updateQuantity(item.id, item.quantity + 1)}
                         disabled={item.quantity >= item.maxStock}
                         aria-label="Increase quantity"
-                        className="flex h-5 w-5 items-center justify-center text-cocoa hover:text-forest disabled:opacity-30"
+                        className="flex h-10 w-10 min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-cocoa hover:text-forest disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
                       >
-                        <Plus className="h-3 w-3" />
+                        <Plus className="h-4 w-4 shrink-0" />
                       </button>
                     </div>
 
@@ -140,9 +141,9 @@ export const CartPage: React.FC = () => {
                       type="button"
                       onClick={() => removeItem(item.id)}
                       aria-label={`Remove ${item.name}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-cocoa/40 transition-colors hover:text-[#B33A3A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                      className="flex h-10 w-10 min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-cocoa/40 transition-colors hover:text-[#B33A3A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4 shrink-0" />
                     </button>
                   </div>
                 </div>
@@ -193,9 +194,9 @@ export const CartPage: React.FC = () => {
                 variant="primary"
                 size="lg"
                 fullWidth
-                icon={<ArrowRight className="h-4 w-4" />}
+                trailingIcon={<ArrowRight className="h-4 w-4" />}
               >
-                <span>{copy.cart.checkoutButton}</span>
+                {copy.cart.checkoutButton}
               </Button>
             </div>
           </div>

@@ -83,6 +83,241 @@
   animation: soft-float 5s ease-in-out infinite;
 }
 
+/* Hide scrollbars cleanly for horizontal scroll-snap carousels */
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* =========================================================================
+   Addendum 5: Shared CategoryTile & Grid (exact values from category-tiles.html)
+   Flat colours only — no borders, no gradients, no shadows.
+   ========================================================================= */
+.category-tile-grid {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  .category-tile-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .category-tile-grid {
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+    gap: 1.25rem;
+  }
+}
+
+/* Homepage Section 04 variant: 2 cols phone, 3 cols tablet/desktop */
+.category-tile-grid--home {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  .category-tile-grid--home {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .category-tile-grid--home {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 11rem);
+    justify-content: center;
+    gap: 1.125rem;
+  }
+}
+
+.category-tile-grid > li,
+.category-tile-grid--home > li,
+.everyday-needs-grid--pc > li {
+  min-width: 0;
+}
+
+/* PC Homepage "Shop by Everyday Needs": compact single-row 6-column domed arch tiles */
+.everyday-needs-grid--pc {
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (min-width: 1024px) {
+  .everyday-needs-grid--pc {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+
+/* Exact pastel palette cycle matching desktop mockup: Sage -> Peach -> Sand -> Peach Light -> Peach -> Sage */
+.everyday-needs-grid--pc > li:nth-child(6n + 1) {
+  --t: var(--color-sage-light);
+}
+.everyday-needs-grid--pc > li:nth-child(6n + 2) {
+  --t: var(--color-peach);
+}
+.everyday-needs-grid--pc > li:nth-child(6n + 3) {
+  --t: var(--color-sand);
+}
+.everyday-needs-grid--pc > li:nth-child(6n + 4) {
+  --t: var(--color-peach-light);
+}
+.everyday-needs-grid--pc > li:nth-child(6n + 5) {
+  --t: var(--color-peach);
+}
+.everyday-needs-grid--pc > li:nth-child(6n + 6) {
+  --t: var(--color-sage-light);
+}
+
+.everyday-needs-grid--pc .category-tile {
+  aspect-ratio: 4 / 4.85;
+  border-radius: 50% 50% 22px 22px / 44% 44% 22px 22px;
+}
+
+.everyday-needs-grid--pc .category-tile__label {
+  font-size: 0.92rem;
+  height: 26%;
+}
+
+.category-tile-grid > li:nth-child(4n + 1),
+.category-tile-grid--home > li:nth-child(4n + 1) {
+  --t: var(--color-peach-light);
+}
+
+.category-tile-grid > li:nth-child(4n + 2),
+.category-tile-grid--home > li:nth-child(4n + 2) {
+  --t: var(--color-sage-light);
+}
+
+.category-tile-grid > li:nth-child(4n + 3),
+.category-tile-grid--home > li:nth-child(4n + 3) {
+  --t: var(--color-peach);
+}
+
+.category-tile-grid > li:nth-child(4n + 4),
+.category-tile-grid--home > li:nth-child(4n + 4) {
+  --t: var(--color-sand);
+}
+
+.category-tile {
+  --tile: var(--t, var(--color-peach-light));
+  --cloud: color-mix(in srgb, var(--tile) 55%, white);
+  position: relative;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 3 / 4;
+  background: var(--tile);
+  color: var(--color-cocoa);
+  text-decoration: none;
+  border-radius: 50% 50% 24px 24px / 37.5% 37.5% 24px 24px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.category-tile:focus-visible {
+  outline: 3px solid var(--color-forest);
+  outline-offset: 3px;
+}
+
+.category-tile__cloud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: auto;
+  fill: var(--cloud);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.category-tile__img {
+  position: absolute;
+  z-index: 2;
+  left: 15%;
+  top: 11%;
+  width: 70%;
+  height: 57%;
+  object-fit: contain;
+  object-position: center bottom;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.category-tile__empty {
+  position: absolute;
+  z-index: 2;
+  left: 18%;
+  top: 14%;
+  width: 64%;
+  height: 48%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.category-tile__label {
+  position: absolute;
+  z-index: 3;
+  left: 8%;
+  right: 8%;
+  bottom: 0;
+  height: 24%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: clamp(0.9rem, 3.7vw, 1.05rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  color: var(--color-cocoa);
+}
+
+.category-tile__label > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .category-tile__img,
+  .category-tile__empty {
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  .category-tile:hover .category-tile__img,
+  .category-tile:hover .category-tile__empty {
+    transform: translateY(-4px);
+  }
+}
+
+.category-tile-skeleton {
+  aspect-ratio: 3 / 4;
+  background: var(--color-sand);
+  border-radius: 50% 50% 24px 24px / 37.5% 37.5% 24px 24px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-soft-float {
     animation: none;

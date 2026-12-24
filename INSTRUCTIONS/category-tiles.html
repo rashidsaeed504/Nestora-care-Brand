@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nestora: category tile reference</title>
+<style>
+  /* Reference only. The real app must use the Tailwind tokens from BRIEF.md; the numbers and shapes below are the spec. */
+  :root {
+    --cream: #FBF4EA; --sand: #F0E4D4; --peach: #F6CDB5; --peach-light: #FBE3D2;
+    --sage: #A9BFA3; --sage-light: #D5E0CF; --forest: #4E6B4F; --cocoa: #3B2F2A;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100dvh; background: var(--cream); color: var(--cocoa);
+    font-family: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.5;
+  }
+  img, svg { display: block; max-width: 100%; }  /* same as Tailwind preflight */
+  h1, h2 { font-family: "Fraunces", Georgia, "Times New Roman", serif; font-weight: 600; line-height: 1.15; margin: 0; }
+  .wrap { width: 100%; max-width: 75rem; margin-inline: auto; padding-inline: 1rem; }
+  @media (min-width: 640px) { .wrap { padding-inline: 1.5rem; } }
+  @media (min-width: 1024px) { .wrap { padding-inline: 2rem; } }
+
+  /* mock header + breadcrumb, only here so the phone layout can be judged in context */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-block: .875rem; }
+  .brand { min-height: 44px; font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 1.5rem; display: flex; align-items: center; gap: .5rem; }
+  .brand svg { width: 28px; height: 28px; flex: none; }
+  .pill { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .5rem 1.1rem; border-radius: 999px;
+          background: var(--sand); color: var(--cocoa); font-weight: 700; text-decoration: none; }
+  .pill svg { width: 20px; height: 20px; flex: none; }
+  .crumbs { display: flex; align-items: center; gap: .5rem; min-width: 0; font-size: .9rem; padding-block: .25rem; }
+  .crumbs a { color: var(--forest); text-decoration: none; flex: none; min-height: 44px; min-width: 44px; justify-content: center; display: inline-flex; align-items: center; }
+  .crumbs span { flex: none; opacity: .6; }
+  .crumbs strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+  .page-head { padding-block: .5rem 1.25rem; }
+  .page-head h1 { font-size: clamp(1.75rem, 6.5vw, 2.5rem); }
+  .page-head p { margin: .35rem 0 0; opacity: .85; }
+  .section-title { font-size: clamp(1.25rem, 4.8vw, 1.6rem); margin-block: 2rem 1rem; }
+
+  /* ===== THE TILE ===== */
+  .tiles {
+    display: grid; gap: .75rem; padding: 0; margin: 0; list-style: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));              /* phones: always 2 columns */
+  }
+  @media (min-width: 640px)  { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } }
+  @media (min-width: 1024px) { .tiles { grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 1.25rem; } }
+
+  .tile {
+    --tile: var(--t, var(--peach-light));
+    --cloud: color-mix(in srgb, var(--tile) 55%, white);
+    position: relative; display: block; overflow: hidden; isolation: isolate;
+    aspect-ratio: 3 / 4;
+    background: var(--tile); color: var(--cocoa); text-decoration: none;
+    /* real arch: the elliptical top corners are 50% wide, 37.5% tall (= half the width of a 3:4 box), so the top is a true half circle at any size */
+    border-radius: 50% 50% 24px 24px / 37.5% 37.5% 24px 24px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tiles > li { min-width: 0; }
+  .tiles > li:nth-child(4n+1) { --t: var(--peach-light); }
+  .tiles > li:nth-child(4n+2) { --t: var(--sage-light); }
+  .tiles > li:nth-child(4n+3) { --t: var(--peach); }
+  .tiles > li:nth-child(4n+4) { --t: var(--sand); }
+
+  .tile__cloud { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: auto; fill: var(--cloud); z-index: 1; }
+  .tile__img {
+    position: absolute; z-index: 2; left: 15%; top: 11%; width: 70%; height: 57%;
+    object-fit: contain; object-position: center bottom;
+    mix-blend-mode: multiply;                 /* white photo backgrounds disappear into the tile colour */
+  }
+  .tile__empty { position: absolute; z-index: 2; left: 18%; top: 14%; width: 64%; height: 48%; }
+  .tile__label {
+    position: absolute; z-index: 3; left: 8%; right: 8%; bottom: 0; height: 24%;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-weight: 800; font-size: clamp(.9rem, 3.7vw, 1.05rem); line-height: 1.2; overflow-wrap: anywhere;
+  }
+  .tile__label > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .tile:focus-visible { outline: 3px solid var(--forest); outline-offset: 3px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .tile__img, .tile__empty { transition: transform .35s cubic-bezier(.2,.7,.3,1); }
+    .tile:hover .tile__img, .tile:hover .tile__empty { transform: translateY(-4px); }
+  }
+
+  /* mock product cards, only to judge the 2-column product grid under the tiles */
+  .grid { display: grid; gap: .75rem; padding: 0; margin: 0; list-style: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 768px)  { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } }
+  @media (min-width: 1024px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .card { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+  .card__pic { background: var(--sand); border-radius: 50% 50% 20px 20px / 30% 30% 20px 20px; aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; }
+  .card__pic img { width: 62%; height: 62%; object-fit: contain; mix-blend-mode: multiply; }
+  .card h3 { margin: 0; font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .card .price { font-weight: 800; }
+  .card .add { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; border: 0; border-radius: 999px; background: var(--forest); color: var(--cream); font: inherit; font-weight: 700; padding: .5rem 1rem; }
+  .card .add svg { width: 20px; height: 20px; flex: none; }
+  footer { padding-block: 2.5rem 3rem; opacity: .7; font-size: .9rem; }
+</style>
+</head>
+<body>
+  <header class="wrap top">
+    <a class="brand" href="#" style="color:inherit;text-decoration:none">
+      <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 22a6 6 0 0 1 2-11.5A8 8 0 0 1 21 9a6 6 0 0 1 3 13z" fill="#F6CDB5"/><path d="M17 7.5a5.5 5.5 0 1 0 0 8a4.2 4.2 0 1 1 0-8z" fill="#4E6B4F"/></svg>
+      Nestora
+    </a>
+    <a class="pill" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h13l-1.5 9h-10z"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg>Cart</a>
+  </header>
+
+  <main class="wrap">
+    <nav class="crumbs" aria-label="breadcrumb"><a href="#">Home</a><span>/</span><a href="#">Shop</a><span>/</span><strong>Mother care and skin care essentials</strong></nav>
+
+    <div class="page-head">
+      <h1>Mother care</h1>
+      <p>Shop Mother care by need</p>
+    </div>
+
+    <ul class="tiles" aria-label="Subcategories">
+      <li><a class="tile" href="#"><img class="tile__img" src="img/diapers.svg" alt=""><svg class="tile__cloud" viewBox="0 0 200 84" aria-hidden="true"><path d="M0 84V46C0 37 7 30 16 30C18 19 28 12 39 14C46 5 59 2 69 8C77 2 91 2 99 10C108 4 123 5 130 14C140 10 152 14 156 23C171 22 182 30 182 42C192 42 200 49 200 58V84Z"/></svg><span class="tile__label"><span>Diapers</span></span></a></li>
+      <li><a class="tile" href="#"><img class="tile__img" src="img/wipes.svg" alt=""><svg class="tile__cloud" viewBox="0 0 200 84" aria-hidden="true"><path d="M0 84V46C0 37 7 30 16 30C18 19 28 12 39 14C46 5 59 2 69 8C77 2 91 2 99 10C108 4 123 5 130 14C140 10 152 14 156 23C171 22 182 30 182 42C192 42 200 49 200 58V84Z"/></svg><span class="tile__label"><span>Wipes</span></span></a></li>
+      <li><a class="tile" href="#"><img class="tile__img" src="img/milk.svg" alt=""><svg class="tile__cloud" viewBox="0 0 200 84" aria-hidden="true"><path d="M0 84V46C0 37 7 30 16 30C18 19 28 12 39 14C46 5 59 2 69 8C77 2 91 2 99 10C108 4 123 5 130 14C140 10 152 14 156 23C171 22 182 30 182 42C192 42 200 49 200 58V84Z"/></svg><span class="tile__label"><span>Baby milk</span></span></a></li>
+      <li><a class="tile" href="#"><img class="tile__img" src="img/lotion.svg" alt=""><svg class="tile__cloud" viewBox="0 0 200 84" aria-hidden="true"><path d="M0 84V46C0 37 7 30 16 30C18 19 28 12 39 14C46 5 59 2 69 8C77 2 91 2 99 10C108 4 123 5 130 14C140 10 152 14 156 23C171 22 182 30 182 42C192 42 200 49 200 58V84Z"/></svg><span class="tile__label"><span>Bath and skin care</span></span></a></li>
+      <li><a class="tile" href="#"><img class="tile__img" src="img/bottle.svg" alt=""><svg class="tile__cloud" viewBox="0 0 200 84" aria-hidden="true"><path d="M0 84V46C0 37 7 30 16 30C18 19 28 12 39 14C46 5 59 2 69 8C77 2 91 2 99 10C108 4 123 5 130 14C140 10 152 14 156 23C171 22 182 30 182 42C192 42 200 49 200 58V84Z"/></svg><span class="tile__label"><span>Feeding</span></span></a></li>
+      <!-- fallback state: no image_url and no product image yet -->
+      <li><a class="tile" href="#">
+        <svg class="tile__empty" viewBox="0 0 120 100" aria-hidden="true"><path d="M70 14a32 32 0 1 0 0 60a25 25 0 1 1 0-60z" fill="#4E6B4F"/><circle cx="92" cy="22" r="3" fill="#A9BFA3"/><circle cx="104" cy="40" r="2" fill="#A9BFA3"/><path d="M14 84a10 10 0 0 1 6-18a14 14 0 0 1 26-4a11 11 0 0 1 4 22z" fill="#FBF4EA"/></svg>
+        <svg class="tile__cloud" viewBox="0 0 200 84" aria-hidden="true"><path d="M0 84V46C0 37 7 30 16 30C18 19 28 12 39 14C46 5 59 2 69 8C77 2 91 2 99 10C108 4 123 5 130 14C140 10 152 14 156 23C171 22 182 30 182 42C192 42 200 49 200 58V84Z"/></svg><span class="tile__label"><span>Maternity care and nursing</span></span></a></li>
+    </ul>
+
+    <h2 class="section-title">All Mother care products</h2>
+    <ul class="grid">
+      <li class="card"><div class="card__pic"><img src="img/cream.svg" alt=""></div><h3>Soft belly cream 200 ml</h3><span class="price">Rs. 1,250</span><button class="add" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add to cart</button></li>
+      <li class="card"><div class="card__pic"><img src="img/lotion.svg" alt=""></div><h3>Gentle body lotion with a long product name</h3><span class="price">Rs. 980</span><button class="add" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add to cart</button></li>
+    </ul>
+  </main>
+  <footer class="wrap">Reference only. Flat colours, no borders, no gradients.</footer>
+</body>
+</html>

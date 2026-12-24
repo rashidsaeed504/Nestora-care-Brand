@@ -152,14 +152,14 @@ export const WriteReviewModal: React.FC<WriteReviewModalProps> = ({
     >
       <div
         ref={modalRef}
-        className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-4xl bg-cream p-6 shadow-floating text-cocoa md:p-8"
+        className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-4xl bg-cream p-6 shadow-floating text-cocoa md:p-8"
       >
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
           aria-label="Close review dialog"
-          className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full bg-sand text-cocoa/70 transition-colors hover:bg-peach-light hover:text-cocoa focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+          className="absolute right-4 top-4 flex h-11 w-11 min-h-11 min-w-11 items-center justify-center rounded-full bg-sand text-cocoa/70 transition-colors hover:bg-peach-light hover:text-cocoa focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
         >
           <X className="h-5 w-5" />
         </button>

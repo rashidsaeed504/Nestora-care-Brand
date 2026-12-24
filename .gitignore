@@ -32,3 +32,8 @@ Thumbs.db
 .env.development.local
 .env.test.local
 .env.production.local
+
+# QA & Automated Responsive Check
+qa-report/
+*.auth.json
+auth.json

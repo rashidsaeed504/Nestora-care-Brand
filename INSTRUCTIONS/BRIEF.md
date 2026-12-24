@@ -71,7 +71,7 @@ Text on cream, sand, peach and sage-light uses cocoa. Text on forest uses cream.
 - Arches (large top radius), soft blobs, clouds, a crescent moon. Big radii everywhere (`rounded-3xl` and up; pills for buttons).
 - Section transitions use SVG cloud or wave dividers, never lines.
 - Product images sit inside arch or rounded masks on a coloured block.
-- Category tiles alternate arch shapes (round top, round bottom) so they do not look like a uniform grid.
+- Category tiles are tall arches with a product photo and a cloud at the bottom, in alternating flat colours (full spec: ADDENDUM_5_subcategory_tiles.md).
 
 ### Typography
 

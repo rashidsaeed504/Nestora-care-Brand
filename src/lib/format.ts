@@ -59,12 +59,13 @@ export function isValidPakistaniPhone(raw: string): boolean {
 }
 
 /**
- * Format an 11-digit Pakistani phone for readable display (e.g. "0300 1234567").
+ * Format a Pakistani mobile number for clean, readable display (e.g. "+92 300 1234567").
  */
 export function formatPhoneDisplay(phone: string): string {
+  if (!phone) return '';
   const norm = normalizePakistaniPhone(phone);
-  if (norm.length === 11) {
-    return `${norm.slice(0, 4)} ${norm.slice(4)}`;
+  if (norm.length === 11 && norm.startsWith('0')) {
+    return `+92 ${norm.slice(1, 4)} ${norm.slice(4)}`;
   }
   return phone;
 }
@@ -84,6 +85,21 @@ export function buildWhatsAppLink(phone: string, message?: string): string {
 
   const encodedMessage = message ? `?text=${encodeURIComponent(message)}` : '';
   return `https://wa.me/${intlPhone}${encodedMessage}`;
+}
+
+/**
+ * Format a 24-hour time string (e.g. "18:00:00" or "17:30") into friendly 12-hour format ("6:00 PM").
+ */
+export function formatCutoffTime(rawTime: string | null | undefined): string {
+  if (!rawTime) return '6:00 PM';
+  const parts = rawTime.split(':');
+  const hours = parseInt(parts[0] || '18', 10);
+  const minutes = parseInt(parts[1] || '0', 10);
+  if (isNaN(hours) || isNaN(minutes)) return '6:00 PM';
+  const period = hours >= 12 ? 'PM' : 'AM';
+  const h12 = hours % 12 === 0 ? 12 : hours % 12;
+  const mins = String(minutes).padStart(2, '0');
+  return `${h12}:${mins} ${period}`;
 }
 
 /**

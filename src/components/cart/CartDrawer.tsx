@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useCartStore } from '@/store/cart';
 import { formatPKR } from '@/lib/format';
@@ -38,7 +37,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
       />
 
       {/* Floating drawer layer */}
-      <div className="relative z-10 flex h-full w-full max-w-md flex-col justify-between bg-cream p-6 shadow-floating">
+      <div className="relative z-10 flex h-full w-[min(100%,24rem)] flex-col justify-between bg-cream p-6 shadow-floating">
         {/* Header */}
         <div className="flex items-center justify-between pb-4">
           <div className="flex items-center gap-2">
@@ -65,7 +64,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
               <h3 className="font-heading text-lg font-bold text-cocoa">{copy.cart.emptyTitle}</h3>
               <p className="mt-2 max-w-xs text-sm text-cocoa/70">{copy.cart.emptySubtext}</p>
               <div className="mt-6">
-                <Button variant="primary" size="md" onClick={onClose}>
+                <Button to="/shop" variant="primary" size="md" onClick={onClose}>
                   {copy.common.shopNow}
                 </Button>
               </div>
@@ -101,14 +100,15 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
 
                     {/* Quantity controls */}
                     <div className="mt-2 flex items-center gap-2">
-                      <div className="inline-flex items-center rounded-pill bg-cream px-2 py-0.5">
+                      <div className="inline-flex items-center rounded-pill bg-cream p-1">
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                          disabled={item.quantity <= 1}
                           aria-label={`Decrease quantity of ${item.name}`}
-                          className="flex h-5 w-5 items-center justify-center rounded-full text-cocoa hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                          className="flex h-10 w-10 min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-cocoa hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest disabled:opacity-30"
                         >
-                          <Minus className="h-3 w-3" />
+                          <Minus className="h-4 w-4 shrink-0" />
                         </button>
                         <span className="mx-2 text-xs font-bold text-cocoa">{item.quantity}</span>
                         <button
@@ -116,9 +116,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                           onClick={() => updateQuantity(item.id, item.quantity + 1)}
                           disabled={item.quantity >= item.maxStock}
                           aria-label={`Increase quantity of ${item.name}`}
-                          className="flex h-5 w-5 items-center justify-center rounded-full text-cocoa hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest disabled:opacity-30"
+                          className="flex h-10 w-10 min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-cocoa hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest disabled:opacity-30"
                         >
-                          <Plus className="h-3 w-3" />
+                          <Plus className="h-4 w-4 shrink-0" />
                         </button>
                       </div>
 
@@ -126,9 +126,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                         type="button"
                         onClick={() => removeItem(item.id)}
                         aria-label={`Remove ${item.name} from basket`}
-                        className="flex h-6 w-6 items-center justify-center rounded-full text-cocoa/60 transition-colors hover:text-[#B33A3A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                        className="flex h-10 w-10 min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-cocoa/60 transition-colors hover:text-[#B33A3A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4 shrink-0" />
                       </button>
                     </div>
                   </div>
@@ -153,21 +153,25 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
             </p>
 
             <div className="flex flex-col gap-2 pt-1">
-              <Link
+              <Button
                 to="/checkout"
                 onClick={onClose}
-                className="flex w-full items-center justify-center gap-2 rounded-pill bg-forest px-6 py-3.5 text-sm font-bold text-cream transition-transform hover:bg-forest/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest active:scale-[0.98]"
+                fullWidth
+                size="md"
+                variant="primary"
+                trailingIcon={<ArrowRight />}
               >
-                <span>{copy.cart.checkoutButton}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
+                {copy.cart.checkoutButton}
+              </Button>
+              <Button
                 to="/cart"
                 onClick={onClose}
-                className="flex w-full items-center justify-center rounded-pill bg-cream py-2.5 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                fullWidth
+                size="sm"
+                variant="soft"
               >
-                <span>View Full Basket</span>
-              </Link>
+                View Full Basket
+              </Button>
             </div>
           </div>
         )}

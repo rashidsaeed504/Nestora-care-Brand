@@ -2,101 +2,223 @@ import { supabase } from '@/lib/supabase';
 import type { CategoryRow, ProductWithCategory, SettingsRow } from '@/types/database';
 import { sampleCategories, sampleProducts } from '@/data/sampleData';
 
+// -------------------------------------------------------------------------
+// In-memory TTL Cache + sessionStorage SWR + In-Flight Request Deduplication
+// + Hard 3.5s Timeout Guard (bypasses PostgREST's 18-second retry loop on slow/offline networks)
+// -------------------------------------------------------------------------
+const CACHE_TTL_MS = 60_000; // 60 seconds
+const QUERY_TIMEOUT_MS = 3500;
+const SESSION_PREFIX = 'nestora_cache_v1:';
+const dataCache = new Map<string, { value: unknown; expiresAt: number }>();
+const inflightRequests = new Map<string, Promise<unknown>>();
+
+function readSessionCache<T>(key: string): T | undefined {
+  try {
+    const raw = sessionStorage.getItem(SESSION_PREFIX + key);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as { value: T; expiresAt: number };
+    if (parsed && Date.now() < parsed.expiresAt) {
+      return parsed.value;
+    }
+  } catch {
+    // Ignore storage errors (private browsing / SSR)
+  }
+  return undefined;
+}
+
+function writeSessionCache(key: string, value: unknown, expiresAt: number) {
+  try {
+    sessionStorage.setItem(SESSION_PREFIX + key, JSON.stringify({ value, expiresAt }));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+export function peekCache<T>(key: string): T | undefined {
+  const entry = dataCache.get(key);
+  if (entry && Date.now() < entry.expiresAt) {
+    return entry.value as T;
+  }
+  const fromSession = readSessionCache<T>(key);
+  if (fromSession !== undefined) {
+    dataCache.set(key, { value: fromSession, expiresAt: Date.now() + CACHE_TTL_MS });
+    return fromSession;
+  }
+  return undefined;
+}
+
+/**
+ * Clears in-memory and sessionStorage storefront caches so admin edits
+ * (categories, everyday needs, products, settings) appear immediately.
+ */
+export function invalidateStorefrontCache(): void {
+  dataCache.clear();
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const key = sessionStorage.key(i);
+      if (key && key.startsWith(SESSION_PREFIX)) {
+        keysToRemove.push(key);
+      }
+    }
+    keysToRemove.forEach((k) => sessionStorage.removeItem(k));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+async function withTimeout<T>(promiseLike: PromiseLike<T>, ms = QUERY_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('query_timeout')), ms);
+    Promise.resolve(promiseLike).then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
+async function cachedRequest<T>(
+  key: string,
+  fetcher: () => Promise<T>,
+  ttlMs = CACHE_TTL_MS
+): Promise<T> {
+  const cached = peekCache<T>(key);
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const inflight = inflightRequests.get(key) as Promise<T> | undefined;
+  if (inflight) {
+    return inflight;
+  }
+
+  const promise = fetcher()
+    .then((result) => {
+      const expiresAt = Date.now() + ttlMs;
+      dataCache.set(key, { value: result, expiresAt });
+      writeSessionCache(key, result, expiresAt);
+      return result;
+    })
+    .finally(() => {
+      inflightRequests.delete(key);
+    });
+
+  inflightRequests.set(key, promise);
+  return promise;
+}
+
+export function getProductsCacheKey(options?: {
+  categorySlug?: string;
+  featuredOnly?: boolean;
+  limit?: number;
+}): string {
+  return `products:${options?.categorySlug || 'all'}:${options?.featuredOnly ? '1' : '0'}:${options?.limit || 'all'}`;
+}
+
 /**
  * Fetch active categories ordered by sort_order.
- * Falls back to sampleCategories if database is empty or not yet seeded.
+ * Deduplicated & cached so Header, Home, Footer, and Category pages share 1 request.
  */
 export async function getCategories(): Promise<CategoryRow[]> {
-  try {
-    const { data, error } = await supabase
-      .from('categories')
-      .select('*')
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true });
+  return cachedRequest('categories', async () => {
+    try {
+      const { data, error } = await withTimeout(
+        supabase
+          .from('categories')
+          .select('*')
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true })
+      );
 
-    if (error) {
-      console.warn('[Nestora API] Error fetching categories, using fallback:', error.message);
+      if (error) {
+        console.warn('[Nestora API] Error fetching categories, using fallback:', error.message);
+        return convertSampleCategories();
+      }
+
+      if (data && data.length > 0) {
+        return data;
+      }
+
+      return convertSampleCategories();
+    } catch (err) {
+      console.warn('[Nestora API] Exception fetching categories, using fallback:', err);
       return convertSampleCategories();
     }
-
-    if (data && data.length > 0) {
-      return data;
-    }
-
-    return convertSampleCategories();
-  } catch (err) {
-    console.warn('[Nestora API] Exception fetching categories, using fallback:', err);
-    return convertSampleCategories();
-  }
+  });
 }
 
 /**
  * Fetch active products, optionally filtering by category slug or featured status.
- * Falls back to sampleProducts if database is empty or not yet seeded.
+ * Uses cached categories to resolve parent+child IDs without 2 extra sequential DB round-trips.
  */
 export async function getProducts(options?: {
   categorySlug?: string;
   featuredOnly?: boolean;
   limit?: number;
 }): Promise<ProductWithCategory[]> {
-  try {
-    let query = supabase
-      .from('products')
-      .select('*, category:categories(*)')
-      .eq('is_active', true)
-      .order('created_at', { ascending: false });
+  const key = getProductsCacheKey(options);
+  return cachedRequest(key, async () => {
+    try {
+      let query = supabase
+        .from('products')
+        .select('*, category:categories(*)')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false });
 
-    if (options?.featuredOnly) {
-      query = query.eq('is_featured', true);
-    }
-
-    if (options?.limit) {
-      query = query.limit(options.limit);
-    }
-
-    if (options?.categorySlug) {
-      // Find the requested category and any of its children
-      const { data: targetCat } = await supabase
-        .from('categories')
-        .select('id, slug, parent_id')
-        .eq('slug', options.categorySlug)
-        .maybeSingle();
-
-      if (targetCat) {
-        // Find child subcategories belonging to this category
-        const { data: children } = await supabase
-          .from('categories')
-          .select('id')
-          .eq('parent_id', targetCat.id);
-
-        const targetCategoryIds = [targetCat.id, ...(children || []).map((c) => c.id)];
-        query = query.in('category_id', targetCategoryIds);
+      if (options?.featuredOnly) {
+        query = query.eq('is_featured', true);
       }
-    }
 
-    const { data, error } = await query;
+      if (options?.limit) {
+        query = query.limit(options.limit);
+      }
 
-    if (error) {
-      console.warn('[Nestora API] Error fetching products, using fallback:', error.message);
+      if (options?.categorySlug) {
+        // Resolve category & children from cached categories (avoids 2 sequential queries!)
+        const allCategories = await getCategories();
+        const targetCat = allCategories.find((c) => c.slug === options.categorySlug);
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+        if (targetCat && uuidRegex.test(targetCat.id)) {
+          const children = allCategories.filter((c) => c.parent_id === targetCat.id);
+          const targetCategoryIds = [targetCat.id, ...children.map((c) => c.id)];
+          query = query.in('category_id', targetCategoryIds);
+        } else if (targetCat && !uuidRegex.test(targetCat.id)) {
+          // Offline sample categories active -> return sample products immediately
+          return filterSampleProducts(options);
+        } else {
+          // Slug not found in active categories
+          return filterSampleProducts(options);
+        }
+      }
+
+      const { data, error } = await withTimeout(query);
+
+      if (error) {
+        console.warn('[Nestora API] Error fetching products, using fallback:', error.message);
+        return filterSampleProducts(options);
+      }
+
+      if (data && data.length > 0) {
+        return data as unknown as ProductWithCategory[];
+      }
+
+      if (options?.categorySlug) {
+        return [];
+      }
+
+      return filterSampleProducts(options);
+    } catch (err) {
+      console.warn('[Nestora API] Exception fetching products, using fallback:', err);
       return filterSampleProducts(options);
     }
-
-    if (data && data.length > 0) {
-      return data as unknown as ProductWithCategory[];
-    }
-
-    // If an explicit category filter was requested and returned 0 products from database,
-    // return an empty array (do not fallback to all sample products)
-    if (options?.categorySlug) {
-      return [];
-    }
-
-    // Database is connected but empty: fallback to sample data
-    return filterSampleProducts(options);
-  } catch (err) {
-    console.warn('[Nestora API] Exception fetching products, using fallback:', err);
-    return filterSampleProducts(options);
-  }
+  });
 }
 
 /**
@@ -116,7 +238,7 @@ export async function getProductBySlug(slugOrId: string): Promise<ProductWithCat
       query = query.eq('slug', slugOrId);
     }
 
-    const { data, error } = await query.maybeSingle();
+    const { data, error } = await withTimeout(query.maybeSingle());
 
     if (error) {
       console.warn('[Nestora API] Error fetching product by slug/id, using fallback:', error.message);
@@ -135,22 +257,26 @@ export async function getProductBySlug(slugOrId: string): Promise<ProductWithCat
 }
 
 /**
- * Fetch store settings (id = 1).
+ * Fetch store settings (id = 1). Deduplicated & cached across Header, Home, FloatingWhatsApp, Footer.
  */
 export async function getSettings(): Promise<SettingsRow | null> {
-  try {
-    const { data, error } = await supabase.from('settings').select('*').eq('id', 1).maybeSingle();
+  return cachedRequest('settings', async () => {
+    try {
+      const { data, error } = await withTimeout(
+        supabase.from('settings').select('*').eq('id', 1).maybeSingle()
+      );
 
-    if (error) {
-      console.warn('[Nestora API] Error fetching settings:', error.message);
+      if (error) {
+        console.warn('[Nestora API] Error fetching settings:', error.message);
+        return null;
+      }
+
+      return data;
+    } catch (err) {
+      console.warn('[Nestora API] Exception fetching settings:', err);
       return null;
     }
-
-    return data;
-  } catch (err) {
-    console.warn('[Nestora API] Exception fetching settings:', err);
-    return null;
-  }
+  });
 }
 
 export interface PlaceOrderInput {
@@ -178,21 +304,7 @@ export interface PlaceOrderOutput {
  */
 export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderOutput> {
   try {
-    type PlaceOrderRow = {
-      o_id: string;
-      o_number: number;
-      o_total: number;
-      o_claim_token?: string | null;
-    };
-    const { data, error } = await (
-      supabase.rpc as unknown as (
-        name: string,
-        params: Record<string, unknown>
-      ) => Promise<{
-        data: PlaceOrderRow[] | null;
-        error: { message: string; code?: string } | null;
-      }>
-    )('place_order', {
+    const { data, error } = await supabase.rpc('place_order', {
       p_customer_name: input.customerName.trim(),
       p_phone: input.phone.trim(),
       p_area: input.area.trim(),
@@ -274,18 +386,7 @@ export async function trackOrderLookup(
   phone: string
 ): Promise<TrackOrderOutput | null> {
   try {
-    type TrackOrderRow = {
-      o_number: number;
-      o_status: string;
-      o_total: number;
-      o_created_at: string;
-    };
-    const { data, error } = await (
-      supabase.rpc as unknown as (
-        name: string,
-        params: Record<string, unknown>
-      ) => Promise<{ data: TrackOrderRow[] | null; error: { message: string } | null }>
-    )('track_order', {
+    const { data, error } = await supabase.rpc('track_order', {
       p_order_number: orderNumber,
       p_phone: phone.trim(),
     });
@@ -317,17 +418,100 @@ export async function trackOrderLookup(
 // -------------------------------------------------------------------------
 
 function convertSampleCategories(): CategoryRow[] {
-  return sampleCategories.map((c, index) => ({
-    id: c.id,
-    name: c.name,
-    slug: c.slug,
-    description: c.description,
-    image_url: null,
-    sort_order: index + 1,
-    is_active: true,
-    parent_id: null,
-    created_at: new Date().toISOString(),
-  }));
+  const now = new Date().toISOString();
+  // Offline fallback mirrors the two-tier structure:
+  // - Top-level (parent_id: null) -> Mobile "Shop by Category"
+  // - Subcategories (parent_id != null) -> PC "Shop by Everyday Needs"
+  return [
+    {
+      id: 'parent-baby-care',
+      name: 'Baby Care',
+      slug: 'baby-care',
+      description: 'Gentle everyday essentials for your little one.',
+      image_url: null,
+      sort_order: 1,
+      is_active: true,
+      parent_id: null,
+      created_at: now,
+    },
+    {
+      id: 'parent-mother-care',
+      name: 'Mother Care',
+      slug: 'mother-care',
+      description: 'Comforting maternity, nursing, and postpartum care.',
+      image_url: null,
+      sort_order: 2,
+      is_active: true,
+      parent_id: null,
+      created_at: now,
+    },
+    {
+      id: 'cat-1',
+      name: 'Diapers & Wipes',
+      slug: 'diapers-wipes',
+      description: sampleCategories[0]?.description || null,
+      image_url: '/placeholder-diapers.svg',
+      sort_order: 1,
+      is_active: true,
+      parent_id: 'parent-baby-care',
+      created_at: now,
+    },
+    {
+      id: 'cat-3',
+      name: 'Baby Feeding',
+      slug: 'feeding-nutrition',
+      description: sampleCategories[2]?.description || null,
+      image_url: '/placeholder-formula.svg',
+      sort_order: 2,
+      is_active: true,
+      parent_id: 'parent-baby-care',
+      created_at: now,
+    },
+    {
+      id: 'cat-2',
+      name: 'Bath & Skin Care',
+      slug: 'baby-skincare',
+      description: sampleCategories[1]?.description || null,
+      image_url: '/placeholder-baby-wash.svg',
+      sort_order: 3,
+      is_active: true,
+      parent_id: 'parent-baby-care',
+      created_at: now,
+    },
+    {
+      id: 'cat-clothing',
+      name: 'Baby Clothing',
+      slug: 'baby-clothing',
+      description: 'Soft breathable cotton rompers and swaddles.',
+      image_url: '/placeholder-lotion.svg',
+      sort_order: 4,
+      is_active: true,
+      parent_id: 'parent-baby-care',
+      created_at: now,
+    },
+    {
+      id: 'cat-maternity',
+      name: 'Maternity Care',
+      slug: 'maternity-care',
+      description: sampleCategories[3]?.description || null,
+      image_url: '/placeholder-nipple-butter.svg',
+      sort_order: 5,
+      is_active: true,
+      parent_id: 'parent-mother-care',
+      created_at: now,
+    },
+    {
+      id: 'cat-nursing',
+      name: 'Nursing Essentials',
+      slug: 'nursing-essentials',
+      description: 'Organic balms, nursing pads, and comforting care.',
+      image_url: '/placeholder-wipes.svg',
+      sort_order: 6,
+      is_active: true,
+      parent_id: 'parent-mother-care',
+      created_at: now,
+    },
+  ];
 }
 
 function filterSampleProducts(options?: {
@@ -350,7 +534,7 @@ function filterSampleProducts(options?: {
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     category: {
-      id: 'cat-sample',
+      id: `cat-${p.categorySlug}`,
       name: p.categoryName,
       slug: p.categorySlug,
       description: null,
@@ -363,7 +547,11 @@ function filterSampleProducts(options?: {
   }));
 
   if (options?.categorySlug) {
-    list = list.filter((p) => p.category?.slug === options.categorySlug);
+    if (options.categorySlug === 'baby-care') {
+      list = list.filter((p) => p.category?.slug !== 'mother-care');
+    } else {
+      list = list.filter((p) => p.category?.slug === options.categorySlug);
+    }
   }
 
   if (options?.featuredOnly) {
@@ -380,4 +568,169 @@ function filterSampleProducts(options?: {
 function findSampleProduct(slug: string): ProductWithCategory | null {
   const all = filterSampleProducts();
   return all.find((p) => p.slug === slug) ?? null;
+}
+
+/**
+ * Fetch bestsellers for the homepage (RPC get_bestsellers).
+ * Runs RPC and newest-products query in parallel to eliminate sequential waterfall latency.
+ */
+export async function getHomepageBestsellers(
+  limit = 8
+): Promise<{ isBestsellers: boolean; products: ProductWithCategory[] }> {
+  return cachedRequest(`bestsellers:${limit}`, async () => {
+    const rpcClient = supabase as unknown as {
+      rpc: (
+        name: string,
+        params: Record<string, unknown>
+      ) => PromiseLike<{
+        data: Array<{ product_id: string }> | null;
+        error: { message: string } | null;
+      }>;
+    };
+
+    // Fire RPC and newest-products query simultaneously with hard 3.5s cap
+    const [rpcRes, newestRes] = await Promise.allSettled([
+      withTimeout(rpcClient.rpc('get_bestsellers', { p_limit: limit })),
+      withTimeout(
+        supabase
+          .from('products')
+          .select('*, category:categories(*)')
+          .eq('is_active', true)
+          .gt('stock', 0)
+          .order('created_at', { ascending: false })
+          .limit(limit)
+      ),
+    ]);
+
+    if (rpcRes.status === 'fulfilled') {
+      const { data: rpcData, error: rpcError } = rpcRes.value;
+      if (!rpcError && Array.isArray(rpcData) && rpcData.length >= 4) {
+        const ids = rpcData.map((row) => row.product_id);
+        const { data: productsData, error: productsError } = await withTimeout(
+          supabase
+            .from('products')
+            .select('*, category:categories(*)')
+            .in('id', ids)
+            .eq('is_active', true)
+            .gt('stock', 0)
+        );
+
+        if (!productsError && productsData && productsData.length >= 4) {
+          const idMap = new Map(ids.map((id, index) => [id, index]));
+          const sorted = (productsData as unknown as ProductWithCategory[]).sort(
+            (a, b) => (idMap.get(a.id) ?? 999) - (idMap.get(b.id) ?? 999)
+          );
+          return { isBestsellers: true, products: sorted };
+        }
+      }
+    }
+
+    if (newestRes.status === 'fulfilled') {
+      const { data, error } = newestRes.value;
+      if (!error && data && data.length > 0) {
+        return { isBestsellers: false, products: data as unknown as ProductWithCategory[] };
+      }
+    }
+
+    const sample = filterSampleProducts({ limit }).filter((p) => p.stock > 0);
+    return { isBestsellers: false, products: sample };
+  });
+}
+
+/**
+ * Addendum 5 Section 5: Batch image fallback query (ONE query per page).
+ * Given a list of categories/subcategories to display as CategoryTiles,
+ * fetches the newest active, in-stock products across those categories (and their children)
+ * and returns a map of { [categoryId]: firstProductImageUrl } plus active product counts.
+ */
+export async function getCategoryTileFallbackData(
+  tileCategories: CategoryRow[],
+  allCategories: CategoryRow[] = []
+): Promise<{
+  imageByCategoryId: Record<string, string>;
+  countByCategoryId: Record<string, number>;
+}> {
+  if (!tileCategories || tileCategories.length === 0) {
+    return { imageByCategoryId: {}, countByCategoryId: {} };
+  }
+
+  // Collect all tile category IDs plus any child subcategory IDs (for parent category tiles)
+  const parentByChildId = new Map<string, string>();
+  const queryCategoryIds = new Set<string>();
+
+  for (const cat of tileCategories) {
+    queryCategoryIds.add(cat.id);
+    if (!cat.parent_id) {
+      for (const candidate of allCategories) {
+        if (candidate.parent_id === cat.id && candidate.is_active) {
+          queryCategoryIds.add(candidate.id);
+          parentByChildId.set(candidate.id, cat.id);
+        }
+      }
+    }
+  }
+
+  const idsArray = Array.from(queryCategoryIds);
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const validUuidIds = idsArray.filter((id) => uuidRegex.test(id));
+
+  if (validUuidIds.length > 0) {
+    try {
+      const { data, error } = await withTimeout(
+        supabase
+          .from('products')
+          .select('category_id, images')
+          .in('category_id', validUuidIds)
+          .eq('is_active', true)
+          .gt('stock', 0)
+          .order('created_at', { ascending: false })
+      );
+
+      if (!error && data && data.length > 0) {
+        const imageByCategoryId: Record<string, string> = {};
+        const countByCategoryId: Record<string, number> = {};
+
+        for (const row of data as Array<{ category_id: string | null; images: string[] | null }>) {
+          if (!row.category_id) continue;
+
+          countByCategoryId[row.category_id] = (countByCategoryId[row.category_id] || 0) + 1;
+          const parentId = parentByChildId.get(row.category_id);
+          if (parentId) {
+            countByCategoryId[parentId] = (countByCategoryId[parentId] || 0) + 1;
+          }
+
+          const firstImg = Array.isArray(row.images)
+            ? row.images.find((url) => typeof url === 'string' && url.trim().length > 0)
+            : undefined;
+
+          if (firstImg) {
+            if (!imageByCategoryId[row.category_id]) {
+              imageByCategoryId[row.category_id] = firstImg;
+            }
+            if (parentId && !imageByCategoryId[parentId]) {
+              imageByCategoryId[parentId] = firstImg;
+            }
+          }
+        }
+
+        return { imageByCategoryId, countByCategoryId };
+      }
+    } catch (err) {
+      console.warn('[Nestora API] Exception fetching category tile fallback images:', err);
+    }
+  }
+
+  // Offline / sample data fallback
+  const imageByCategoryId: Record<string, string> = {};
+  const countByCategoryId: Record<string, number> = {};
+  for (const cat of tileCategories) {
+    const matching = filterSampleProducts({ categorySlug: cat.slug }).filter((p) => p.stock > 0);
+    countByCategoryId[cat.id] = matching.length;
+    const firstWithImg = matching.find((p) => p.images && p.images[0]);
+    if (firstWithImg?.images?.[0]) {
+      imageByCategoryId[cat.id] = firstWithImg.images[0];
+    }
+  }
+
+  return { imageByCategoryId, countByCategoryId };
 }

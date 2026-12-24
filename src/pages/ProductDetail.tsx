@@ -1,8 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Check, ShoppingBag, Truck, ShieldCheck, Heart } from 'lucide-react';
 import { useProduct, useSettings, useCategories } from '@/hooks/useData';
-import { formatPKR } from '@/lib/format';
+import { formatPKR, formatCutoffTime } from '@/lib/format';
 import { copy } from '@/config/copy';
 import { brand } from '@/config/brand';
 import { useCartStore } from '@/store/cart';
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { Pill } from '@/components/ui/Pill';
 import { SEOHead } from '@/components/seo/SEOHead';
 import { ProductReviewsSection } from '@/components/reviews/ProductReviewsSection';
+import { RecommendedProductsSection } from '@/components/products/RecommendedProductsSection';
 
 export const ProductDetail: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -20,14 +21,19 @@ export const ProductDetail: React.FC = () => {
   const [justAdded, setJustAdded] = useState(false);
   const addItem = useCartStore((state) => state.addItem);
 
+  // Reset quantity & added state when navigating to a recommended product
+  useEffect(() => {
+    setQuantity(1);
+    setJustAdded(false);
+  }, [slug]);
+
   // Find parent category if the product belongs to a subcategory
   const parentCategory = useMemo(() => {
     if (!product?.category?.parent_id) return null;
     return categories.find((c) => c.id === product.category?.parent_id) || null;
   }, [product?.category, categories]);
 
-  const rawCutoff = settings?.same_day_cutoff || '18:00';
-  const cutoffTime = rawCutoff.startsWith('18') ? '6:00 PM' : rawCutoff.slice(0, 5);
+  const cutoffTime = formatCutoffTime(settings?.same_day_cutoff);
 
   if (loading) {
     return (
@@ -204,22 +210,22 @@ export const ProductDetail: React.FC = () => {
                 <span className="text-xs font-bold uppercase tracking-wider text-cocoa/70">
                   Quantity
                 </span>
-                <div className="inline-flex items-center rounded-pill bg-sand px-3 py-1.5">
+                <div className="inline-flex items-center rounded-pill bg-sand px-1.5 py-1">
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                     aria-label="Decrease quantity"
-                    className="flex h-6 w-6 items-center justify-center font-bold text-cocoa hover:text-forest"
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-base font-bold text-cocoa transition-colors hover:bg-cream hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
                   >
                     -
                   </button>
-                  <span className="mx-3 text-sm font-bold text-cocoa">{quantity}</span>
+                  <span className="mx-3 min-w-[1.5rem] text-center text-sm font-bold text-cocoa">{quantity}</span>
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}
                     disabled={quantity >= product.stock}
                     aria-label="Increase quantity"
-                    className="flex h-6 w-6 items-center justify-center font-bold text-cocoa hover:text-forest disabled:opacity-30"
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-base font-bold text-cocoa transition-colors hover:bg-cream hover:text-forest disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
                   >
                     +
                   </button>
@@ -235,18 +241,15 @@ export const ProductDetail: React.FC = () => {
                 fullWidth
                 onClick={handleAddToCart}
                 disabled={product.stock <= 0}
-              >
-                {justAdded ? (
-                  <>
+                leadingIcon={
+                  justAdded ? (
                     <Check className="h-5 w-5" />
-                    <span>{copy.common.addedToCart}</span>
-                  </>
-                ) : (
-                  <>
+                  ) : (
                     <ShoppingBag className="h-5 w-5" />
-                    <span>{copy.common.addToCart}</span>
-                  </>
-                )}
+                  )
+                }
+              >
+                {justAdded ? copy.common.addedToCart : copy.common.addToCart}
               </Button>
             </div>
 
@@ -254,7 +257,7 @@ export const ProductDetail: React.FC = () => {
             <div className="grid grid-cols-2 gap-3 pt-2 text-xs text-cocoa/75">
               <div className="flex items-center gap-2 rounded-2xl bg-peach-light/50 p-2.5">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-forest" />
-                <span>100% Authentic Guaranteed</span>
+                <span>Gentle Everyday Essentials</span>
               </div>
               <div className="flex items-center gap-2 rounded-2xl bg-peach-light/50 p-2.5">
                 <Heart className="h-4 w-4 shrink-0 text-forest" />
@@ -270,6 +273,9 @@ export const ProductDetail: React.FC = () => {
           productName={product.name}
           productSlug={product.slug}
         />
+
+        {/* Recommended Products tailored to the current product */}
+        <RecommendedProductsSection currentProduct={product} categories={categories} />
       </div>
     </div>
   );

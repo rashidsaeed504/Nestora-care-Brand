@@ -120,14 +120,14 @@ export const AdminOrders: React.FC = () => {
           </h1>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="soft"
+          size="sm"
           onClick={fetchOrders}
-          className="inline-flex items-center gap-2 rounded-pill bg-sand px-4 py-2 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light"
+          leadingIcon={<RotateCcw className="h-3.5 w-3.5" />}
         >
-          <RotateCcw className="h-3.5 w-3.5" />
-          <span>Refresh</span>
-        </button>
+          Refresh
+        </Button>
       </div>
 
       {statusError && (
@@ -147,7 +147,7 @@ export const AdminOrders: React.FC = () => {
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={`rounded-pill px-3.5 py-1.5 text-xs font-bold transition-transform active:scale-95 ${
+                className={`inline-flex min-h-11 items-center justify-center rounded-pill px-4 py-2 text-xs font-bold transition-transform active:scale-95 ${
                   statusFilter === st
                     ? 'bg-forest text-cream'
                     : 'bg-sand text-cocoa hover:bg-peach-light'

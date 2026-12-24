@@ -181,55 +181,54 @@ export const CustomerReviews: React.FC = () => {
 
           {/* Account Shared Navigation Tabs */}
           <div className="mb-8 flex flex-wrap gap-2">
-            <Link
+            <Button
               to="/account"
-              className="flex items-center gap-2 rounded-pill bg-sand px-5 py-2.5 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+              variant="soft"
+              size="sm"
+              leadingIcon={<User className="h-4 w-4" />}
             >
-              <User className="h-4 w-4" />
-              <span>Profile</span>
-            </Link>
+              Profile
+            </Button>
 
-            <Link
+            <Button
               to="/account/orders"
-              className="flex items-center gap-2 rounded-pill bg-sand px-5 py-2.5 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+              variant="soft"
+              size="sm"
+              leadingIcon={<Package className="h-4 w-4" />}
             >
-              <Package className="h-4 w-4" />
               <span>Orders</span>
               {activeOrdersCount > 0 && (
-                <span className="flex h-5 w-5 items-center justify-center rounded-pill bg-peach-dark text-[11px] font-bold text-cream">
+                <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-pill bg-peach-dark px-1.5 text-[11px] font-bold text-cream">
                   {activeOrdersCount}
                 </span>
               )}
-            </Link>
+            </Button>
 
-            <button
-              type="button"
-              className="flex items-center gap-2 rounded-pill bg-forest px-5 py-2.5 text-xs font-bold text-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+            <Button
+              variant="primary"
+              size="sm"
+              leadingIcon={<Star className="h-4 w-4" />}
             >
-              <Star className="h-4 w-4" />
               <span>Reviews</span>
               {toReviewList.length > 0 && (
-                <span className="flex h-5 w-5 items-center justify-center rounded-pill bg-peach-dark text-[11px] font-bold text-cream">
+                <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-pill bg-peach-dark px-1.5 text-[11px] font-bold text-cream">
                   {toReviewList.length}
                 </span>
               )}
-            </button>
+            </Button>
           </div>
 
           {/* Subtabs for Review Center: "To Review" and "My Reviews" */}
           <div className="mb-6 flex gap-2">
-            <button
+            <Button
               type="button"
+              variant={activeTab === 'to-review' ? 'dark' : 'soft'}
+              size="sm"
               onClick={() => setActiveTab('to-review')}
-              className={`flex items-center gap-2 rounded-pill px-4 py-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest ${
-                activeTab === 'to-review'
-                  ? 'bg-cocoa text-cream'
-                  : 'bg-sand text-cocoa hover:bg-peach-light'
-              }`}
             >
               <span>To Review</span>
               <span
-                className={`rounded-pill px-2 py-0.5 text-[10px] font-bold ${
+                className={`ml-1 rounded-pill px-2 py-0.5 text-[10px] font-bold ${
                   activeTab === 'to-review'
                     ? 'bg-cream text-cocoa'
                     : 'bg-cream text-forest'
@@ -237,20 +236,17 @@ export const CustomerReviews: React.FC = () => {
               >
                 {toReviewList.length}
               </span>
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant={activeTab === 'my-reviews' ? 'dark' : 'soft'}
+              size="sm"
               onClick={() => setActiveTab('my-reviews')}
-              className={`flex items-center gap-2 rounded-pill px-4 py-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest ${
-                activeTab === 'my-reviews'
-                  ? 'bg-cocoa text-cream'
-                  : 'bg-sand text-cocoa hover:bg-peach-light'
-              }`}
             >
               <span>My Reviews</span>
               <span
-                className={`rounded-pill px-2 py-0.5 text-[10px] font-bold ${
+                className={`ml-1 rounded-pill px-2 py-0.5 text-[10px] font-bold ${
                   activeTab === 'my-reviews'
                     ? 'bg-cream text-cocoa'
                     : 'bg-sand text-cocoa'
@@ -258,7 +254,7 @@ export const CustomerReviews: React.FC = () => {
               >
                 {myReviewsList.length}
               </span>
-            </button>
+            </Button>
           </div>
 
           {/* Error Notice */}
@@ -541,14 +537,15 @@ export const CustomerReviews: React.FC = () => {
               >
                 <span>Cancel</span>
               </Button>
-              <button
+              <Button
                 type="button"
+                variant="danger"
+                size="md"
                 onClick={() => handleDeleteReview(deleteConfirmReview)}
-                disabled={Boolean(deletingId)}
-                className="inline-flex items-center justify-center rounded-pill bg-[#721C24] px-5 py-2.5 text-xs font-bold text-cream transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                loading={Boolean(deletingId)}
               >
-                <span>{deletingId ? 'Deleting...' : 'Delete Review'}</span>
-              </button>
+                Delete Review
+              </Button>
             </div>
           </div>
         </div>

@@ -4,9 +4,137 @@ Every agent: read `BRIEF.md` first, then this file. Update this file before you 
 
 ## Current phase
 
-Addendum Phase D complete (All Addendum 1 Phases Complete)
+Addendum 5 Complete (Phases H & I): Subcategory Tiles (`CategoryTile`, `CloudBase`), Mobile Category Page, Admin Category Image Upload & Responsive QA (0 FAILs, 0 Warnings)
 
 ## Done
+
+### Addendum 5: Subcategory Tiles & Mobile Category Page (Phases H & I)
+- **Shared Tile Components (`src/components/ui/CloudBase.tsx`, `src/components/ui/CategoryTile.tsx`, `src/index.css`)**:
+  - Replaced `ArchTile` with a single shared `CategoryTile` + `CloudBase` implementation matching `INSTRUCTIONS/category-tiles.html` down to exact ratios and CSS values (`aspect-ratio: 3 / 4`, elliptical arch radius `50% 50% 24px 24px / 37.5% 37.5% 24px 24px`, 4-colour cycle `#FBE3D2`, `#D5E0CF`, `#F6CDB5`, `#F0E4D4`, `color-mix(in srgb, var(--tile) 55%, white)` cloud fill, `mix-blend-multiply` bottom-aligned product image, 2-line centered bold cocoa label, 3px forest `:focus-visible`, and `prefers-reduced-motion`-safe 4px hover lift).
+  - Flat colours only: verified zero borders, zero gradients, zero shadows, and zero arrow chips.
+  - Added `CategoryTileSkeleton` (flat sand arch) to prevent layout shift during loading.
+  - Removed obsolete `src/components/ui/ArchTile.tsx` and `src/components/home/EverydayNeedIllustrations.tsx`.
+- **Single-Query Image Fallback Chain (`src/lib/api.ts`, `src/hooks/useData.ts`)**:
+  - Implemented `getCategoryTileFallbackData()` and `useCategoryTileImages()` issuing ONE extra query per page (`products` where `category_id in (...)`, `is_active = true`, `stock > 0`, newest first).
+  - Fallback order: `categories.image_url` -> newest active in-stock product image (including child subcategories for parent tiles) -> crescent-moon + cloud brand illustration (also triggered on image `onError`).
+- **Category & Subcategory Page Mobile Upgrade (`src/pages/CategoryPage.tsx`, `src/components/ui/ProductCard.tsx`)**:
+  - Single-line breadcrumb `Home / Shop / <current>` with 44px tap targets and ellipsis truncation on long names.
+  - Responsive `clamp(1.75rem, 6.5vw, 2.5rem)` heading with `break-words`.
+  - Intro line `"Shop {Category} by need"` (hidden when there are no subcategories).
+  - Shared `CategoryTile` grid directly under heading (2 cols on phone, 3 at 640px, `auto-fill minmax(10.5rem, 1fr)` at 1024px+).
+  - Product grid below: 2 columns on phone (`compactOnMobile` layout in `ProductCard`), 3 at 768px, 4 at 1024px+.
+  - Single-row horizontal scroll sibling pills on subcategory pages.
+- **Homepage Section 04 Upgrade (`src/components/home/EverydayNeedsSection.tsx`)**:
+  - Switched from custom flat illustration tiles to shared `CategoryTile` (2 cols phone, 3 cols desktop) with automatic fallback to categories with the most active products.
+- **Admin Category Image Upload (`src/admin/pages/AdminCategories.tsx`, `src/admin/lib/adminApi.ts`)**:
+  - Added Image field to the Add/Edit Category form with file picker + drag-and-drop (JPG, PNG, WebP up to 5 MB).
+  - Browser-side resize to max 800px WebP (`compressImageToWebP(file, 800)`) and upload to `product-images` bucket under `categories/<categoryId>-<timestamp>.webp`.
+  - Live preview rendered with the real `CategoryTile` component; supports unsaved new categories (uploads after row creation) and Remove image (sets `image_url` to `null` and best-effort deletes old storage object after save).
+- **Verification**:
+  - `npm run lint` and `npm run build` passed with 0 errors.
+  - `node scripts/responsive-check.mjs --base http://localhost:5173 --routes "/,/category/baby-care,/category/mother-care,/category/diapers-wipes"` passed with **Total FAIL: 0 | Total Warnings: 0** across 360px, 390px, 768px, 1024px, and 1440px.
+  - Reviewed 390px, 768px, and 1440px screenshots side by side against `INSTRUCTIONS/preview-390.png` and `INSTRUCTIONS/preview-1280.png`.
+
+### Addendum 4: Homepage Blueprint (Step 3: Sections 11 to 16)
+- **Section 11: Customer Reviews (`src/components/home/CustomerReviewsSection.tsx`)**:
+  - Cream background (`bg-cream`) with soft-wave divider.
+  - Queries real visible reviews with 4-5 stars and text via `fetchHomepageReviews(6)` in `src/lib/reviews.ts`.
+  - Computes summary rating and total count across products via `fetchOverallReviewStats()`.
+  - **Strict honest data rule**: Completely auto-hides if fewer than 3 reviews exist. Never shows placeholders.
+  - Individual review cards in soft alternating background blocks with star ratings, quotes clamped to 4 lines with "Read more", reviewer names, product links, and "Verified purchase" badges.
+  - Horizontal scroll-snap with card peek on phone, 3-column grid on desktop.
+- **Section 12: A Note from Nestora (`src/components/home/BrandNoteSection.tsx`)**:
+  - Calm, centered section on light peach (`bg-peach-light/40`) with crescent-moon shape.
+  - Fraunces serif typography rendering brand promise copy from `homeConfig.brandNote`.
+  - Honest sign-off ("The Nestora team") and "Read our story" CTA to `/about`.
+- **Section 13: Frequently Asked Questions (`src/components/home/FaqSection.tsx`)**:
+  - Accessible accordion using native `<details>` and `<summary>` in soft sand blocks (`bg-sand/70`).
+  - Zero borders, zero gradients, 2 columns on desktop, 1 column on phone.
+  - Injects Google-compliant `FAQPage` JSON-LD schema generated from `homeConfig.faq.items`.
+  - Direct WhatsApp link at the bottom ("Still have a question? Ask on WhatsApp").
+- **Section 14: Instagram Feed (`src/components/home/InstagramFeedSection.tsx`)**:
+  - Checks `brand.instagramHandle` and `posts.length >= 6`.
+  - Zero third-party scripts or iframes. Auto-hides safely until an active Instagram handle and 6 posts exist.
+- **Section 15: WhatsApp Support CTA (`src/components/home/WhatsAppSupportSection.tsx`)**:
+  - Light sage band (`bg-sage-light/60`) with arch shape and direct customer support copy.
+  - Formats phone cleanly as `+92 300 1234567` (using `formatPhoneDisplay`).
+  - Primary button in brand forest green ("Chat with us on WhatsApp"), opening `wa.me` with pre-filled message.
+- **Section 16: Footer (`src/components/layout/Footer.tsx`)**:
+  - Cocoa background (`bg-cocoa text-cream`) with cloud divider above (`#3B2F2A`).
+  - 4 responsive columns: Brand (logo, description, Lahore same-day badge, Cash on Delivery mention), Shop (all departments & categories), Help (Track Order, Delivery & Returns, Contact, WhatsApp direct), and Customer Account (My Account, Order History, Reviews, Sign In).
+  - Policies row: Delivery and Returns, Privacy Policy, Terms of Service.
+  - **Strict rule verified**: Removed all admin links from public footer.
+- **Verification**: Clean lint (`npm run lint`) and production build (`npm run build`) pass with 0 errors.
+
+### Addendum 4: Homepage Blueprint (Step 2: Sections 06 to 10)
+- **Section 06: A Little Care for Mom Too (`src/components/home/MomCareSection.tsx`)**:
+  - Light peach background (`bg-peach-light/50`) with wave divider.
+  - Large arch image mask and warm copy ("A little care for mom too / You look after everyone else. Here are gentle essentials crafted just for your comfort and recovery.").
+  - Displays 3-4 mother-care products excluding any products already shown in Section 05.
+  - Button "Shop Mother Care" linking to `/category/mother-care`.
+  - Honest rule: auto-hides completely if fewer than 3 mother-care products remain.
+  - Tracks rendered mother-care product IDs to exclude from Section 09.
+- **Section 07: The Nestora Promise (`src/components/home/PromiseSection.tsx`)**:
+  - Sand background (`bg-sand`) with wave divider.
+  - Four soft trust blocks in different arch/blob shapes (`arch-top`, `blob`, `arch-bottom`, `pill`) with alternating soft background colors:
+    1. Same-day delivery in Lahore, by our own team.
+    2. Cash on Delivery: pay when it arrives.
+    3. Gentle everyday essentials: carefully chosen, and we don't sell medicines.
+    4. Real help on WhatsApp: talk to a person.
+  - Zero icon-circles, zero borders, zero gradients. 4 columns on desktop, 2 columns on phone.
+- **Section 08: How Nestora Works (`src/components/home/HowItWorksSection.tsx`)**:
+  - Cream background (`bg-cream`) with cloud divider.
+  - Four steps with large soft numerals (1 to 4) on colored blobs joined by curved directional shapes:
+    1. Choose your essentials: browse mother care and baby care.
+    2. Place your order: no payment needed now.
+    3. We deliver today: our own team, within Lahore.
+    4. Pay on delivery: and tell us how it went.
+  - Horizontal 4-column layout on desktop, stacked on mobile.
+- **Section 09: Featured Essentials (`src/components/home/FeaturedEssentialsSection.tsx`)**:
+  - Light sage background (`bg-sage-light/40`) with cloud divider.
+  - Active in-stock products with `is_featured = true`, newest first.
+  - **Strict duplicate elimination**: excludes all products shown in Section 05 (Bestsellers) and Section 06 (Mother care).
+  - Honest rule: auto-hides completely if fewer than 3 products remain.
+  - Horizontal scroll-snap row with card peek on phone, desktop arrow controls, and "View All Products" CTA.
+- **Section 10: Same-Day Delivery CTA (`src/components/home/SameDayDeliveryCtaSection.tsx`)**:
+  - Forest green block (`bg-forest text-cream`) with decorative cloud and crescent-moon shapes.
+  - Headline: "Order today, get it today".
+  - Dynamic cutoff messaging: reads `settings.same_day_cutoff` and formats friendly (e.g. `6:00 PM`). Automatically adjusts text based on whether current Lahore time is before or after the daily cutoff.
+  - Dynamic delivery fee badge: reads `settings.delivery_fee` and `settings.free_delivery_above` (e.g. `Delivery Rs. 200 · Free delivery above Rs. 2,500`).
+  - Secondary peach button on dark ("Shop Now") and "Check Delivery Area" button with toggleable local coverage note.
+- **Verification**: Clean build verified (`npm run build` passes with zero errors).
+
+### Addendum 4: Homepage Blueprint (Step 1: Sections 01 to 05)
+- **Content Configuration (`src/config/home.ts`)**:
+  - Centralized all copy, tile lists, trust points, steps, FAQs, brand notes, Instagram metadata, and footer configurations. Nothing hard-coded in JSX.
+  - Integrated dynamic values from `settings` and `brand.ts`.
+- **Custom Flat Illustrations (`src/components/home/EverydayNeedIllustrations.tsx`)**:
+  - Designed flat SVG vector illustrations matching the brand palette for all 6 everyday needs: Diapers & wipes, Feeding, Bath & skin care, Baby clothing, Maternity care, and Nursing.
+- **Section 01: Announcement Bar + Navigation (`src/components/layout/Header.tsx`)**:
+  - Forest green background (`bg-forest text-cream`) with "Same-day delivery in Lahore · Cash on Delivery" and dynamic WhatsApp link.
+  - Handles `settings.store_open === false` ("We're not taking orders right now").
+  - Responsive layout wraps gracefully on mobile without horizontal overflow.
+  - Sticky navigation bar with category dropdowns, account badges, search, and cart counter.
+- **Section 02: Hero Section (`src/components/home/HeroSection.tsx`)**:
+  - Soft peach block with cloud and crescent-moon decorative shapes.
+  - Single `h1` "Gentle care for mother and baby" + supporting line + primary CTA ("Shop essentials") + secondary CTA ("Ask on WhatsApp").
+  - Trust chips: "Same-day in Lahore", "Cash on Delivery", "Direct Care Team".
+  - Arch-masked visual illustration with soft bottom `CloudDivider`.
+- **Section 03: Shop by Category (`src/components/home/CategoriesSection.tsx`)**:
+  - Cream background, 2 large alternating arch tiles (`arch-top` vs `arch-bottom`) for top-level categories.
+  - Soft sand skeleton blocks while loading; auto-hides if error or 0 categories.
+- **Section 04: Shop by Everyday Needs (`src/components/home/EverydayNeedsSection.tsx`)**:
+  - Light sage section (`bg-sage-light/50`) with wave divider.
+  - 6 visual tiles linking to subcategories/categories with custom flat illustrations and mixed shapes (`arch-top`, `blob`, `arch-bottom`, `pill`).
+  - Auto-hides if fewer than 3 tiles resolve against active database categories.
+  - Responsive grid: 3 columns on desktop, 2 columns on phone.
+- **Section 05: Bestsellers (`src/components/home/BestsellersSection.tsx`)**:
+  - Connected to `get_bestsellers` RPC via `getHomepageBestsellers(8)` in `src/lib/api.ts`.
+  - **Honest title rule**: Displays "Bestsellers" only when $\ge 4$ real sellers returned; otherwise displays "New arrivals" with newest in-stock products.
+  - Product cards in arch masks on light-peach blocks with star ratings and quick "Add to cart" that opens drawer and shows "Added".
+  - Phone: horizontal scroll-snap row with card peek; Desktop: arrow controls and grid.
+  - Tracks rendered product IDs to exclude from Sections 06 and 09.
+  - Verified clean TypeScript compilation and production build (`npm run build`).
 
 ### Phase 0: Project setup
 - Initialized Git repository and set up comprehensive `.gitignore`.
@@ -400,14 +528,21 @@ Addendum Phase D complete (All Addendum 1 Phases Complete)
 
 ## In progress
 
-- (nothing - Phase G complete)
+- (nothing - Addendum 4: Homepage Blueprint complete)
 
 ## Next
 
-- All phases from BRIEF.md, ADDENDUM_accounts_reviews.md, and ADDENDUM_2_subcategories_history_reviews.md are fully implemented and verified!
+- Owner setup: Run `supabase/migrations/004_homepage_bestsellers.sql` in the Supabase SQL Editor if not yet executed.
+- Review owner open questions below regarding post-cutoff delivery terms, support hours, and Instagram assets.
 
 ## Questions for the owner
 
+- **Addendum 4 Open Questions**:
+  1. **Post-cutoff orders**: What happens to orders placed after the same-day cut-off? (Currently displays neutral line: *"Orders placed after {cut-off} are scheduled for the next available delivery. We'll confirm on WhatsApp."*).
+  2. **Delivery fee and threshold**: Currently configured as Rs. 200 delivery fee and Rs. 2,500 free delivery threshold.
+  3. **Return policy & support hours**: Currently links to `/policies` and general WhatsApp support. Confirm exact return terms and customer service hours.
+  4. **Instagram Feed**: Once the Nestora Instagram account is live and at least 6 real photos are added to `public/instagram/`, provide the handle and photos to activate Section 14.
+  5. **Product Claims**: Confirm any specific quality claims or laboratory testing before enabling them in The Nestora Promise section.
 - **Confirm email setting**: In Supabase Dashboard -> Authentication -> Sign In / Providers -> Email, please ensure **"Confirm email: OFF"** is toggled (as specified in `ADDENDUM_accounts_reviews.md` Section 0 Step 3). Leaving it ON causes Supabase's built-in email sender to hit its default rate limit (3 emails/hour) on sign-ups.
 - **Database Catalog Seeding**: Please execute `supabase/seed.sql` in the Supabase SQL Editor if you have not already done so. The `place_order` database RPC enforces that order items reference active products in `public.products`; having the 8 sample products populated in `public.products` enables live end-to-end checkout testing.
 
@@ -418,7 +553,29 @@ Addendum Phase D complete (All Addendum 1 Phases Complete)
    npm run dev
    ```
    Open `http://localhost:5173`.
-2. **Test Admin Categories & Subcategories (Phase E)**:
+2. **Verify 16 Homepage Blueprint Sections (Addendum 4)**:
+   - Section 01: Announcement bar (`bg-forest text-cream`) with dynamic WhatsApp link and store-closed notice, sticky navigation with desktop category dropdowns.
+   - Section 02: Hero section (`bg-peach`) with Fraunces `h1`, supporting copy, primary CTA to Shop, secondary CTA to WhatsApp, and 3 trust chips.
+   - Section 03: Shop by Category (`bg-cream`) with 2 alternating arch tiles (`arch-top` vs `arch-bottom`).
+   - Section 04: Shop by Everyday Needs (`bg-sage-light/50`) with 6 custom flat vector illustrations in brand palette and organic shapes.
+   - Section 05: Bestsellers / New Arrivals (`bg-cream`) with `get_bestsellers` RPC integration and honest title rule.
+   - Section 06: A Little Care for Mom Too (`bg-peach-light/50`) with 3-4 mother-care products excluding any items already shown in Section 05.
+   - Section 07: The Nestora Promise (`bg-sand`) with 4 soft trust blocks (no icon circles, no borders).
+   - Section 08: How Nestora Works (`bg-cream`) with 4 steps and large soft numerals on blobs joined by directional shapes.
+   - Section 09: Featured Essentials (`bg-sage-light/40`) with active in-stock products excluding items from Sections 05 and 06.
+   - Section 10: Same-Day Delivery CTA (`bg-forest text-cream`) with cutoff time, dynamic fee text, and delivery area info.
+   - Section 11: Customer Reviews (`bg-cream`) with real 4-5 star reviews (auto-hides if < 3 reviews exist).
+   - Section 12: A Note from Nestora (`bg-peach-light/40`) with Fraunces serif typography and crescent moon shape.
+   - Section 13: Frequently Asked Questions (`bg-sand/40`) with accessible native `<details>` accordions and `FAQPage` JSON-LD schema.
+   - Section 14: Instagram Feed (auto-hides until 6 photos & handle configured).
+   - Section 15: WhatsApp Support CTA (`bg-sage-light/60`) with formatted phone `+92 300 1234567`.
+   - Section 16: Footer (`bg-cocoa text-cream`) with 4 columns, policies links, and no admin links.
+3. **Run Automated Responsive QA**:
+   ```bash
+   node scripts/responsive-check.mjs --base http://localhost:5173 --routes /
+   ```
+   Verifies 0 FAILs and 0 Warnings across 360px, 390px, 768px, 1024px, and 1440px viewports. Screenshots captured in `qa-report/screens/`.
+4. **Test Admin Categories & Subcategories (Phase E)**:
    - Navigate to `/admin/categories` (sign in as admin if needed).
    - Observe top-level categories with subcategories indented using solid color blocks.
    - Click "+ Sub" on a parent category: verify form opens with the parent preselected.
@@ -465,3 +622,9 @@ Addendum Phase D complete (All Addendum 1 Phases Complete)
 | 2026-11-22 | Antigravity | Addendum 2 Phase E: Subcategories architecture (admin hierarchy view, color-block indentation, sibling reordering, friendly error mapping, delete warning, grouped product form select, desktop dropdown, mobile accordion, parent/sub category pages, shop filter sync ?category=slug, product breadcrumbs, and storefront hiding & customer RLS security verification) | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Addendum 2 Phase F: Order history immediate appearance for signed-in users, guest order single-use claim token generation via place_order, localStorage claims queue (nestora_pending_claims), success page guest promotion with ?from redirect, auto-claiming on auth restore/login/signup, Soft Cloud floating toast notification, and second-account isolation verification | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
 | 2026-11-22 | Antigravity | Addendum 2 Phase G: Review center (/account/reviews), reviewable_items integration with arch masks, My reviews management with in-place WriteReviewModal, edit review upsert via submit_review, delete review under owner RLS, delivered order item CTAs (Reviewed · Edit / Write review), popup reminder update, and account navigation badges | Clean build (`npm run build` and `npm run lint` pass with 0 errors) |
+| 2026-11-23 | Antigravity | Addendum 4 Step 1: Sections 01 to 05 (Announcement Bar + Navigation, Hero Section, Categories Section, Everyday Needs Section with 6 custom flat illustrations, Bestsellers/New Arrivals Section with get_bestsellers RPC and honest title rule) | Clean build (`npm run build` passes with 0 errors) |
+| 2026-11-23 | Antigravity | Addendum 4 Step 2: Sections 06 to 10 (Mom Care Section with duplicate prevention, Nestora Promise 4 trust blocks, How It Works 4-step sequence, Featured Essentials with double-exclusion, Same-Day Delivery CTA with dynamic cutoff and fee) | Clean build (`npm run build` passes with 0 errors) |
+| 2026-11-23 | Antigravity | Addendum 4 Step 3: Sections 11 to 16 (Customer Reviews with honest hide rule, Note from Nestora with Fraunces serif, FAQ accessible accordion + FAQPage JSON-LD, Instagram Feed auto-hide, WhatsApp Support CTA with formatted phone, Cocoa Footer without admin links) | Clean lint and build (`npm run lint` and `npm run build` pass with 0 errors) |
+| 2026-11-23 | Antigravity | Addendum 4 QA Pass: Automated responsive check across 5 viewports (360px, 390px, 768px, 1024px, 1440px) passed with 0 FAILs, 0 Warnings; screenshots at 390px and 768px captured and verified | Clean build & test (0 FAILs, 0 Warnings) |
+| 2026-12-20 | Antigravity | Site-wide bugfix & design pass + simplified 6-option navbar (Home, Shop All, Track Order, Search, Cart, Sign In), seamless section dividers, visible cream inputs, honest empty reviews, and zero borders | Clean build & test (0 FAILs, 0 Warnings across 7 routes) |
+| 2026-12-20 | Antigravity | Addendum 5 (Phases H & I): Shared CloudBase + CategoryTile replacing ArchTile, single-query image fallback chain, mobile 2-col CategoryPage & ProductCard, Homepage section 04 upgrade, and Admin category 800px WebP image upload with live CategoryTile preview | Clean lint, build & QA (`responsive-check.mjs` 0 FAILs, 0 Warnings across 4 routes × 5 viewports) |

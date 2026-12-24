@@ -27,7 +27,7 @@ Run `supabase/migrations/003_subcategories_claim_review_center.sql` in the Supab
 ### Storefront
 - Header navigation: top-level categories. Desktop: a dropdown (floating layer, soft shadow allowed) listing subcategories. Mobile menu: accordion. No borders.
 - `/category/:slug`:
-  - Parent: breadcrumb, subcategory tiles (alternate arch shapes, as in the design system), then products from the parent **and all its subcategories** (`category_id in (parent.id, ...child ids)`).
+  - Parent: breadcrumb, subcategory tiles (arch tiles with a product photo and a cloud, see Addendum 5), then products from the parent **and all its subcategories** (`category_id in (parent.id, ...child ids)`).
   - Subcategory: breadcrumb (Shop › Parent › Child), its own products, sibling subcategories as soft pills.
 - Shop page filter: grouped list (parent, children underneath); choosing a parent includes all its children. Keep the selected category in the URL (`?category=slug`).
 - Product page breadcrumb shows parent › subcategory when applicable.

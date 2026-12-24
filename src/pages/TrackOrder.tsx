@@ -171,9 +171,16 @@ export const TrackOrder: React.FC = () => {
             />
 
             <div className="pt-2">
-              <Button variant="primary" size="lg" fullWidth type="submit" disabled={isLoading}>
-                <Search className="h-4 w-4" />
-                <span>{isLoading ? 'Checking...' : copy.trackOrder.trackButton}</span>
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                type="submit"
+                disabled={isLoading}
+                loading={isLoading}
+                leadingIcon={<Search className="h-4 w-4" />}
+              >
+                {isLoading ? 'Checking...' : copy.trackOrder.trackButton}
               </Button>
             </div>
           </form>

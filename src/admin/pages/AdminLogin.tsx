@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ShieldCheck, Lock, Mail, ArrowLeft, AlertCircle } from 'lucide-react';
 import { brand } from '@/config/brand';
+import { isSupabaseConfigured } from '@/lib/supabase';
 import { useAdminAuth } from '@/admin/lib/useAdminAuth';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -17,13 +18,29 @@ function mapAuthError(err?: string | null): string {
   ) {
     return 'Email sign-in is turned off in Supabase settings';
   }
+  if (lower.includes('invalid login credentials') || lower.includes('invalid_credentials')) {
+    return 'Invalid email or password. Please check your admin credentials and try again.';
+  }
+  if (lower.includes('failed to fetch') || lower.includes('networkerror') || lower.includes('abort')) {
+    if (!isSupabaseConfigured) {
+      return 'Supabase environment variables (VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY) are missing in this deployment. Add them in Netlify → Environment variables and trigger a fresh deploy.';
+    }
+    return 'Could not reach the authentication server. Please check your internet connection, VPN/ad-blocker, or Supabase project status.';
+  }
   return err;
 }
 
 export const AdminLogin: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, logout, user, isAdmin, isLoading: authLoading } = useAdminAuth();
+  const {
+    login,
+    logout,
+    user,
+    isAdmin,
+    isLoading: authLoading,
+    error: authError,
+  } = useAdminAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -34,19 +51,21 @@ export const AdminLogin: React.FC = () => {
 
   // If a user is already signed in when visiting /admin/login:
   // - If admin, redirect to admin destination
-  // - If non-admin, sign out immediately and show "This account is not an admin"
+  // - If verified non-admin (with no RPC/network error), sign out and show message
   useEffect(() => {
     if (authLoading || isLoading) return;
 
     if (user) {
       if (isAdmin) {
         navigate(from, { replace: true });
+      } else if (authError) {
+        setError(mapAuthError(authError));
       } else {
-        logout();
+        void logout();
         setError('This account is not an admin');
       }
     }
-  }, [user, isAdmin, authLoading, isLoading, navigate, from, logout]);
+  }, [user, isAdmin, authLoading, authError, isLoading, navigate, from, logout]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,6 +109,16 @@ export const AdminLogin: React.FC = () => {
             </h1>
             <p className="mt-1 text-xs text-cocoa/75">Secure administration for {brand.name}</p>
           </div>
+
+          {!isSupabaseConfigured && (
+            <div className="mb-6 flex items-start gap-2.5 rounded-2xl bg-[#F8D7DA] p-3.5 text-xs font-semibold text-[#721C24]">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                Supabase is not configured in this build. Add <code>VITE_SUPABASE_URL</code> and{' '}
+                <code>VITE_SUPABASE_ANON_KEY</code> in Netlify Environment Variables, then redeploy.
+              </span>
+            </div>
+          )}
 
           {error && (
             <div className="mb-6 flex items-start gap-2.5 rounded-2xl bg-[#F8D7DA] p-3.5 text-xs font-semibold text-[#721C24]">

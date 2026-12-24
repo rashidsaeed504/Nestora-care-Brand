@@ -106,10 +106,10 @@ export const Login: React.FC = () => {
                   startIcon={<Lock className="h-4 w-4" />}
                   required
                 />
-                <div className="flex justify-end pt-1">
+                <div className="flex justify-end">
                   <Link
                     to="/forgot-password"
-                    className="text-xs font-semibold text-forest transition-colors hover:underline"
+                    className="inline-flex min-h-[40px] items-center px-1 text-xs font-semibold text-forest transition-colors hover:underline"
                   >
                     Forgot password?
                   </Link>

@@ -147,14 +147,14 @@ export const AdminReviews: React.FC = () => {
           </h1>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="soft"
+          size="sm"
           onClick={fetchData}
-          className="inline-flex items-center gap-2 rounded-pill bg-sand px-4 py-2 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light"
+          leadingIcon={<RotateCcw className="h-3.5 w-3.5" />}
         >
-          <RotateCcw className="h-3.5 w-3.5" />
-          <span>Refresh</span>
-        </button>
+          Refresh
+        </Button>
       </div>
 
       {error && (
@@ -364,36 +364,36 @@ export const AdminReviews: React.FC = () => {
 
                   <div className="flex items-center gap-2 pt-1">
                     {/* Toggle Visibility */}
-                    <button
+                    <Button
                       type="button"
+                      variant="soft"
+                      size="sm"
                       disabled={isUpdatingVisibility === rev.id}
                       onClick={() => handleToggleVisibility(rev)}
-                      className="inline-flex items-center gap-1.5 rounded-pill bg-cream px-3 py-1.5 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light disabled:opacity-50"
+                      leadingIcon={
+                        rev.is_visible ? (
+                          <EyeOff className="h-3.5 w-3.5 text-cocoa/70" />
+                        ) : (
+                          <Eye className="h-3.5 w-3.5 text-forest" />
+                        )
+                      }
                       title={rev.is_visible ? 'Hide from storefront' : 'Make visible on storefront'}
                     >
-                      {rev.is_visible ? (
-                        <>
-                          <EyeOff className="h-3.5 w-3.5 text-cocoa/70" />
-                          <span>Hide</span>
-                        </>
-                      ) : (
-                        <>
-                          <Eye className="h-3.5 w-3.5 text-forest" />
-                          <span>Show</span>
-                        </>
-                      )}
-                    </button>
+                      {rev.is_visible ? 'Hide' : 'Show'}
+                    </Button>
 
                     {/* Delete */}
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="sm"
                       onClick={() => setReviewToDelete(rev)}
-                      className="inline-flex items-center gap-1.5 rounded-pill bg-cream px-3 py-1.5 text-xs font-bold text-[#B33A3A] transition-colors hover:bg-[#F8D7DA]"
+                      className="text-[#B33A3A] hover:bg-[#F8D7DA]"
+                      leadingIcon={<Trash2 className="h-3.5 w-3.5" />}
                       title="Delete review permanently"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      <span>Delete</span>
-                    </button>
+                      Delete
+                    </Button>
                   </div>
                 </div>
               </div>

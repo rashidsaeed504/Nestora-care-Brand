@@ -35,13 +35,17 @@ export function mapReviewError(error: unknown): string {
   return raw;
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Fetch review summary stats for a batch of product IDs in a single query.
+ * Filters out non-UUID sample IDs to avoid invalid UUID errors / wasted network trips.
  */
 export async function fetchProductReviewStats(
   productIds: string[]
 ): Promise<Record<string, { rating_avg: number; rating_count: number }>> {
-  if (!productIds || productIds.length === 0) {
+  const validIds = (productIds || []).filter((id) => UUID_REGEX.test(id));
+  if (validIds.length === 0) {
     return {};
   }
 
@@ -49,7 +53,7 @@ export async function fetchProductReviewStats(
     const { data, error } = await supabase
       .from('product_review_stats')
       .select('product_id, rating_avg, rating_count')
-      .in('product_id', productIds);
+      .in('product_id', validIds);
 
     if (error) {
       console.warn('[Nestora Reviews] Error fetching review stats:', error.message);
@@ -140,12 +144,7 @@ export async function fetchCustomerReviewForProduct(
  */
 export async function checkHasPurchased(productId: string): Promise<boolean> {
   try {
-    type HasPurchasedFn = (
-      name: string,
-      params: { p_product_id: string }
-    ) => Promise<{ data: boolean | null; error: Error | null }>;
-
-    const { data, error } = await (supabase.rpc as unknown as HasPurchasedFn)('has_purchased', {
+    const { data, error } = await supabase.rpc('has_purchased', {
       p_product_id: productId,
     });
 
@@ -179,17 +178,7 @@ export async function submitProductReview(
   input: SubmitReviewInput
 ): Promise<SubmitReviewResult> {
   try {
-    type SubmitReviewFn = (
-      name: string,
-      params: {
-        p_product_id: string;
-        p_rating: number;
-        p_title: string | null;
-        p_body: string | null;
-      }
-    ) => Promise<{ data: string | null; error: Error | null }>;
-
-    const { data, error } = await (supabase.rpc as unknown as SubmitReviewFn)('submit_review', {
+    const { data, error } = await supabase.rpc('submit_review', {
       p_product_id: input.productId,
       p_rating: input.rating,
       p_title: input.title?.trim() || null,
@@ -220,13 +209,7 @@ export async function submitProductReview(
  */
 export async function fetchPendingReviewItems(): Promise<PendingReviewItem[]> {
   try {
-    type PendingItemsFn = (
-      name: string
-    ) => Promise<{ data: PendingReviewItem[] | null; error: Error | null }>;
-
-    const { data, error } = await (supabase.rpc as unknown as PendingItemsFn)(
-      'pending_review_items'
-    );
+    const { data, error } = await supabase.rpc('pending_review_items');
 
     if (error) {
       return [];
@@ -243,12 +226,7 @@ export async function fetchPendingReviewItems(): Promise<PendingReviewItem[]> {
  */
 export async function dismissReviewPrompt(orderId: string): Promise<boolean> {
   try {
-    type MarkSeenFn = (
-      name: string,
-      params: { p_order_id: string }
-    ) => Promise<{ data: null; error: Error | null }>;
-
-    const { error } = await (supabase.rpc as unknown as MarkSeenFn)('mark_review_prompt_seen', {
+    const { error } = await supabase.rpc('mark_review_prompt_seen', {
       p_order_id: orderId,
     });
 
@@ -263,13 +241,7 @@ export async function dismissReviewPrompt(orderId: string): Promise<boolean> {
  */
 export async function fetchReviewableItems(): Promise<ReviewableItem[]> {
   try {
-    type ReviewableItemsFn = (
-      name: string
-    ) => Promise<{ data: ReviewableItem[] | null; error: Error | null }>;
-
-    const { data, error } = await (supabase.rpc as unknown as ReviewableItemsFn)(
-      'reviewable_items'
-    );
+    const { data, error } = await supabase.rpc('reviewable_items');
 
     if (error) {
       console.warn('[Nestora Reviews] Error fetching reviewable items:', error.message);
@@ -362,4 +334,121 @@ export async function fetchCustomerReviewsForProducts(
   } catch {
     return {};
   }
+}
+
+export interface HomepageReviewItem {
+  id: string;
+  rating: number;
+  body: string;
+  title: string | null;
+  reviewer_name: string;
+  created_at: string;
+  product: {
+    id: string;
+    name: string;
+    slug: string;
+  } | null;
+}
+
+let homepageReviewsPromise: Promise<HomepageReviewItem[]> | null = null;
+let homepageReviewsCache: { data: HomepageReviewItem[]; expiresAt: number } | null = null;
+
+/**
+ * Fetch visible 4-5 star reviews with text for the homepage (deduplicated & cached 60s).
+ * Returns up to 6 items embedding product name & slug.
+ */
+export async function fetchHomepageReviews(limit = 6): Promise<HomepageReviewItem[]> {
+  if (homepageReviewsCache && Date.now() < homepageReviewsCache.expiresAt) {
+    return homepageReviewsCache.data;
+  }
+  if (homepageReviewsPromise) {
+    return homepageReviewsPromise;
+  }
+
+  homepageReviewsPromise = (async () => {
+    try {
+      const res = await Promise.race([
+        supabase
+          .from('reviews')
+          .select('id, rating, body, title, reviewer_name, created_at, product:products(id, name, slug)')
+          .eq('is_visible', true)
+          .gte('rating', 4)
+          .not('body', 'is', null)
+          .neq('body', '')
+          .order('created_at', { ascending: false })
+          .limit(limit),
+        new Promise<{ data: null; error: { message: string } }>((resolve) =>
+          setTimeout(() => resolve({ data: null, error: { message: 'timeout' } }), 3500)
+        ),
+      ]);
+
+      const { data, error } = res;
+      if (error || !data) {
+        return [];
+      }
+
+      const items = (data as unknown as HomepageReviewItem[]).filter(
+        (r) => r.body && r.body.trim().length > 0 && r.product
+      );
+      homepageReviewsCache = { data: items, expiresAt: Date.now() + 60_000 };
+      return items;
+    } catch {
+      return [];
+    } finally {
+      homepageReviewsPromise = null;
+    }
+  })();
+
+  return homepageReviewsPromise;
+}
+
+let overallStatsPromise: Promise<{ avg: number; count: number }> | null = null;
+let overallStatsCache: { data: { avg: number; count: number }; expiresAt: number } | null = null;
+
+/**
+ * Fetch overall review summary stats across all products (deduplicated & cached 60s).
+ */
+export async function fetchOverallReviewStats(): Promise<{ avg: number; count: number }> {
+  if (overallStatsCache && Date.now() < overallStatsCache.expiresAt) {
+    return overallStatsCache.data;
+  }
+  if (overallStatsPromise) {
+    return overallStatsPromise;
+  }
+
+  overallStatsPromise = (async () => {
+    try {
+      const res = await Promise.race([
+        supabase.from('product_review_stats').select('rating_avg, rating_count'),
+        new Promise<{ data: null; error: { message: string } }>((resolve) =>
+          setTimeout(() => resolve({ data: null, error: { message: 'timeout' } }), 3500)
+        ),
+      ]);
+
+      const { data, error } = res;
+      if (error || !data || data.length === 0) {
+        return { avg: 5.0, count: 0 };
+      }
+
+      let totalWeight = 0;
+      let totalCount = 0;
+      data.forEach((row: { rating_count: number; rating_avg: number | null }) => {
+        const count = Number(row.rating_count) || 0;
+        const avg = Number(row.rating_avg) || 0;
+        totalWeight += avg * count;
+        totalCount += count;
+      });
+
+      const overallAvg = totalCount > 0 ? totalWeight / totalCount : 5.0;
+      const result = { avg: Number(overallAvg.toFixed(1)), count: totalCount };
+      overallStatsCache = { data: result, expiresAt: Date.now() + 60_000 };
+      return result;
+    } catch {
+      return { avg: 5.0, count: 0 };
+    } finally {
+      overallStatsPromise = null;
+    }
+  })();
+
+  return overallStatsPromise;
 }

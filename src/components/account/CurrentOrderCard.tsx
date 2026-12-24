@@ -1,7 +1,7 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { Truck, ArrowRight, Clock, MapPin } from 'lucide-react';
 import { formatPKR } from '@/lib/format';
+import { Button } from '@/components/ui/Button';
 import type { OrderWithItems } from '@/types/database';
 
 export interface CurrentOrderCardProps {
@@ -47,13 +47,14 @@ export const CurrentOrderCard: React.FC<CurrentOrderCardProps> = ({ order }) => 
           </div>
         </div>
 
-        <Link
+        <Button
           to={`/account/orders/${order.order_number}`}
-          className="inline-flex items-center gap-2 rounded-pill bg-forest px-5 py-2.5 text-xs font-bold text-cream transition-colors hover:bg-forest/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+          variant="primary"
+          size="sm"
+          trailingIcon={<ArrowRight className="h-4 w-4" />}
         >
-          <span>Track Order Details</span>
-          <ArrowRight className="h-4 w-4" />
-        </Link>
+          Track Order Details
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 gap-4 rounded-3xl bg-cream p-4 sm:grid-cols-3 text-xs text-cocoa">

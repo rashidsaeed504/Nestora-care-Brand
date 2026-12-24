@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 
@@ -13,6 +13,11 @@ export interface AdminAuthState {
   checkStatus: () => Promise<boolean>;
 }
 
+interface AdminCheckResult {
+  isAdmin: boolean;
+  error?: string;
+}
+
 export function useAdminAuth(): AdminAuthState {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -20,80 +25,106 @@ export function useAdminAuth(): AdminAuthState {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const checkStatus = useCallback(async (): Promise<boolean> => {
+  // Prevents onAuthStateChange from racing with an active login() call
+  const loginInFlightRef = useRef<boolean>(false);
+
+  const verifyAdminRole = useCallback(async (): Promise<AdminCheckResult> => {
     try {
-      const { data: adminData, error: adminErr } = await (
-        supabase.rpc as unknown as (
-          name: string
-        ) => Promise<{ data: boolean | null; error: { message: string } | null }>
-      )('is_admin');
+      const { data: adminData, error: adminErr } = await supabase.rpc('is_admin');
 
       if (adminErr) {
         console.warn('[AdminAuth] is_admin check failed:', adminErr.message);
         setIsAdmin(false);
-        return false;
+        return {
+          isAdmin: false,
+          error: adminErr.message || 'Could not verify admin privileges. Please try again.',
+        };
       }
 
       const isUserAdmin = Boolean(adminData);
       setIsAdmin(isUserAdmin);
-      return isUserAdmin;
+      return { isAdmin: isUserAdmin };
     } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Could not verify admin privileges. Please try again.';
       console.warn('[AdminAuth] Exception checking admin status:', err);
       setIsAdmin(false);
-      return false;
+      return { isAdmin: false, error: msg };
     }
   }, []);
 
+  const checkStatus = useCallback(async (): Promise<boolean> => {
+    const result = await verifyAdminRole();
+    return result.isAdmin;
+  }, [verifyAdminRole]);
+
   useEffect(() => {
     let mounted = true;
+    let checkSeq = 0;
+
+    async function syncSession(nextSession: Session | null) {
+      const seq = ++checkSeq;
+      if (!mounted) return;
+
+      if (!nextSession?.user) {
+        setSession(null);
+        setUser(null);
+        setIsAdmin(false);
+        setIsLoading(false);
+        return;
+      }
+
+      setIsLoading(true);
+      setSession(nextSession);
+
+      const result = await verifyAdminRole();
+      if (!mounted || seq !== checkSeq) return;
+
+      setUser(nextSession.user);
+      setIsAdmin(result.isAdmin);
+      if (result.error) {
+        setError(result.error);
+      }
+      setIsLoading(false);
+    }
 
     async function initAuth() {
       try {
         const { data } = await supabase.auth.getSession();
         if (!mounted) return;
-
-        setSession(data.session);
-        setUser(data.session?.user || null);
-
-        if (data.session?.user) {
-          await checkStatus();
-        } else {
-          setIsAdmin(false);
-        }
+        await syncSession(data.session);
       } catch (err: unknown) {
         if (mounted) {
           setError(err instanceof Error ? err.message : 'Auth initialization failed');
-        }
-      } finally {
-        if (mounted) {
           setIsLoading(false);
         }
       }
     }
 
-    initAuth();
+    void initAuth();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, newSession) => {
       if (!mounted) return;
-      setSession(newSession);
-      setUser(newSession?.user || null);
+      // While login() is running, let login() own the is_admin check and state updates
+      if (loginInFlightRef.current) return;
 
-      if (newSession?.user) {
-        await checkStatus();
-      } else {
-        setIsAdmin(false);
-      }
-      setIsLoading(false);
+      // Defer Supabase RPC calls outside onAuthStateChange to avoid Supabase v2
+      // Web Lock deadlocks during signInWithPassword / token refresh.
+      setTimeout(() => {
+        if (!mounted || loginInFlightRef.current) return;
+        void syncSession(newSession);
+      }, 0);
     });
 
     return () => {
       mounted = false;
       authListener?.subscription.unsubscribe();
     };
-  }, [checkStatus]);
+  }, [verifyAdminRole]);
 
   const login = useCallback(
     async (email: string, password: string) => {
+      loginInFlightRef.current = true;
       setIsLoading(true);
       setError(null);
       try {
@@ -120,12 +151,15 @@ export function useAdminAuth(): AdminAuthState {
           return { success: false, error: displayError };
         }
 
-        setSession(data.session);
-        setUser(data.user);
+        // Verify admin role via is_admin() RPC before publishing user state
+        const check = await verifyAdminRole();
+        if (check.error) {
+          const msg = `Signed in, but could not verify admin role: ${check.error}`;
+          setError(msg);
+          return { success: false, error: msg };
+        }
 
-        // Verify admin role via is_admin() RPC
-        const hasAdminRole = await checkStatus();
-        if (!hasAdminRole) {
+        if (!check.isAdmin) {
           await supabase.auth.signOut();
           setUser(null);
           setSession(null);
@@ -135,16 +169,20 @@ export function useAdminAuth(): AdminAuthState {
           return { success: false, error: msg };
         }
 
+        setSession(data.session);
+        setUser(data.user);
+        setIsAdmin(true);
         return { success: true };
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Login failed';
         setError(msg);
         return { success: false, error: msg };
       } finally {
+        loginInFlightRef.current = false;
         setIsLoading(false);
       }
     },
-    [checkStatus]
+    [verifyAdminRole]
   );
 
   const logout = useCallback(async () => {

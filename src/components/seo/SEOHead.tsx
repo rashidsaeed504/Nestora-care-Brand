@@ -108,6 +108,21 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
     };
     injectJsonLd('store-jsonld', storeSchema, jsonLdScripts);
 
+    // Organization & WebSite Schema
+    const websiteSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: brand.name,
+      url: 'https://nestora.pk',
+      description: brand.description,
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: 'https://nestora.pk/shop?search={search_term_string}',
+        'query-input': 'required name=search_term_string',
+      },
+    };
+    injectJsonLd('website-jsonld', websiteSchema, jsonLdScripts);
+
     // Optional Product Schema
     if (product) {
       const productSchema = {

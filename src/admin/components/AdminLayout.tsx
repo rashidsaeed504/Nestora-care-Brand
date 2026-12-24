@@ -3,7 +3,8 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Package,
-  Layers,
+  Smartphone,
+  Monitor,
   ShoppingBag,
   Settings,
   LogOut,
@@ -26,7 +27,8 @@ export const AdminLayout: React.FC = () => {
     { path: '/admin', label: 'Dashboard', icon: LayoutDashboard },
     { path: '/admin/orders', label: 'Orders', icon: ShoppingBag },
     { path: '/admin/products', label: 'Products', icon: Package },
-    { path: '/admin/categories', label: 'Categories', icon: Layers },
+    { path: '/admin/categories', label: 'Mobile Categories', icon: Smartphone },
+    { path: '/admin/everyday-needs', label: 'PC Everyday Needs', icon: Monitor },
     { path: '/admin/reviews', label: 'Reviews', icon: Star },
     { path: '/admin/settings', label: 'Store Settings', icon: Settings },
   ];
@@ -127,7 +129,7 @@ export const AdminLayout: React.FC = () => {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="rounded-2xl bg-cream p-2 text-cocoa"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-2xl bg-cream p-2 text-cocoa"
             aria-label="Toggle admin navigation"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -172,7 +174,7 @@ export const AdminLayout: React.FC = () => {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="text-xs font-bold text-[#B33A3A]"
+                className="inline-flex min-h-11 items-center px-3 text-xs font-bold text-[#B33A3A]"
               >
                 Sign Out
               </button>

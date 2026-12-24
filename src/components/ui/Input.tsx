@@ -35,13 +35,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             </span>
           )}
 
-          {/* Hard rule: sand background, NO border, rounded-2xl, generous padding. Focus-visible outline with offset */}
+          {/* Hard rule: solid cream surface on sand cards, NO border, rounded-2xl, generous padding. Focus-visible outline with offset */}
           <input
             id={inputId}
             ref={ref}
             disabled={disabled}
             required={required}
-            className={`w-full rounded-2xl bg-sand px-4 py-3.5 text-sm font-medium text-cocoa transition-colors placeholder:text-cocoa/45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`w-full rounded-2xl bg-cream px-4 py-3.5 text-sm font-medium text-cocoa transition-colors placeholder:text-cocoa/45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest disabled:cursor-not-allowed disabled:opacity-50 ${
               startIcon ? 'pl-11' : ''
             } ${endIcon ? 'pr-11' : ''} ${className}`}
             {...props}

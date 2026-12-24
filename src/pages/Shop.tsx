@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Search, X } from 'lucide-react';
 import { copy } from '@/config/copy';
@@ -11,7 +11,29 @@ import { SEOHead } from '@/components/seo/SEOHead';
 export const Shop: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedCategory = searchParams.get('category');
-  const [searchQuery, setSearchQuery] = useState('');
+  const urlQuery = searchParams.get('q') || '';
+  const [searchQuery, setSearchQuery] = useState(urlQuery);
+
+  // Sync local search input when URL ?q= changes (e.g. from Navbar search)
+  useEffect(() => {
+    setSearchQuery(urlQuery);
+  }, [urlQuery]);
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value.trim()) {
+          next.set('q', value);
+        } else {
+          next.delete('q');
+        }
+        return next;
+      },
+      { replace: true }
+    );
+  };
 
   const { categories } = useCategories();
   const { products, loading: productsLoading } = useProducts({
@@ -119,14 +141,14 @@ export const Shop: React.FC = () => {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               placeholder="Search wipes, wash, formula, butter..."
               className="w-full rounded-2xl border-none bg-sand py-3 pl-11 pr-10 text-sm font-medium text-cocoa placeholder:text-cocoa/45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
             />
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
+                onClick={() => handleSearchChange('')}
                 aria-label="Clear search"
                 className="absolute right-3.5 top-1/2 -translate-y-1/2 text-cocoa/40 hover:text-cocoa"
               >
@@ -144,7 +166,7 @@ export const Shop: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleSelectCategory(null)}
-                className={`rounded-pill px-4 py-2 text-xs font-bold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest active:scale-95 ${
+                className={`inline-flex min-h-11 items-center justify-center rounded-pill px-5 py-2.5 text-xs font-bold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest active:scale-95 ${
                   !selectedCategory
                     ? 'bg-forest text-cream'
                     : 'bg-sand text-cocoa hover:bg-peach-light'
@@ -163,7 +185,7 @@ export const Shop: React.FC = () => {
                     key={parent.id}
                     type="button"
                     onClick={() => handleSelectCategory(parent.slug)}
-                    className={`rounded-pill px-4 py-2 text-xs font-bold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest active:scale-95 ${
+                    className={`inline-flex min-h-11 items-center justify-center rounded-pill px-5 py-2.5 text-xs font-bold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest active:scale-95 ${
                       isParentActive
                         ? 'bg-forest text-cream'
                         : hasActiveChild
@@ -189,7 +211,7 @@ export const Shop: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleSelectCategory(activeParentAndChildren.parent.slug)}
-                  className={`rounded-pill px-3 py-1.5 text-xs font-bold transition-all ${
+                  className={`inline-flex min-h-11 items-center justify-center rounded-pill px-4 py-2 text-xs font-bold transition-all ${
                     selectedCategory === activeParentAndChildren.parent.slug
                       ? 'bg-forest text-cream'
                       : 'bg-cream text-cocoa hover:bg-sand'
@@ -204,7 +226,7 @@ export const Shop: React.FC = () => {
                       key={child.id}
                       type="button"
                       onClick={() => handleSelectCategory(child.slug)}
-                      className={`rounded-pill px-3 py-1.5 text-xs font-bold transition-all ${
+                      className={`inline-flex min-h-11 items-center justify-center rounded-pill px-4 py-2 text-xs font-bold transition-all ${
                         isChildActive
                           ? 'bg-forest text-cream'
                           : 'bg-cream text-cocoa hover:bg-sand'

@@ -103,7 +103,7 @@ export const StarRating: React.FC<StarRatingProps> = ({
             onFocus={() => setHoverRating(star)}
             onBlur={() => setHoverRating(null)}
             onKeyDown={(e) => handleKeyDown(e, star)}
-            className="group rounded-full p-1 transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+            className="group flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full p-1.5 transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
           >
             <Star
               className={`${starSize} transition-colors ${

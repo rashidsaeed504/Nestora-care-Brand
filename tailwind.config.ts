@@ -10,6 +10,7 @@ const config: Config = {
         peach: {
           DEFAULT: '#F6CDB5',
           light: '#FBE3D2',
+          dark: '#C96D4B',
         },
         sage: {
           DEFAULT: '#A9BFA3',

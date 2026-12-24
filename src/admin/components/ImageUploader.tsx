@@ -86,7 +86,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
             <button
               type="button"
               onClick={() => handleRemove(idx)}
-              className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-cocoa text-cream transition-transform hover:scale-110"
+              className="absolute right-1.5 top-1.5 flex h-8 w-8 min-h-[32px] min-w-[32px] items-center justify-center rounded-full bg-cocoa text-cream transition-transform hover:scale-110"
               aria-label="Remove image"
             >
               <X className="h-3 w-3" />

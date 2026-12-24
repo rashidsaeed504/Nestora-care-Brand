@@ -2,13 +2,17 @@ import React from 'react';
 import { ArrowLeft, MessageCircle, MapPin, Clock, Phone, Mail } from 'lucide-react';
 import { copy } from '@/config/copy';
 import { brand } from '@/config/brand';
-import { buildWhatsAppLink } from '@/lib/format';
+import { buildWhatsAppLink, formatPhoneDisplay } from '@/lib/format';
+import { useSettings } from '@/hooks/useData';
 import { Button } from '@/components/ui/Button';
 import { SEOHead } from '@/components/seo/SEOHead';
 
 export const Contact: React.FC = () => {
+  const { settings } = useSettings();
+  const whatsAppNumber = settings?.whatsapp_number || brand.contact.defaultWhatsApp;
+  const formattedPhone = formatPhoneDisplay(whatsAppNumber);
   const whatsAppLink = buildWhatsAppLink(
-    brand.contact.defaultWhatsApp,
+    whatsAppNumber,
     'Hi Nestora, I would like to inquire about mother and baby care products.'
   );
 
@@ -77,7 +81,7 @@ export const Contact: React.FC = () => {
                   <h3 className="font-heading text-base font-bold text-cocoa">
                     Phone &amp; WhatsApp
                   </h3>
-                  <p className="mt-0.5 text-xs text-cocoa/80">{brand.contact.defaultPhone}</p>
+                  <p className="mt-0.5 text-xs text-cocoa/80">{formattedPhone}</p>
                 </div>
               </div>
 

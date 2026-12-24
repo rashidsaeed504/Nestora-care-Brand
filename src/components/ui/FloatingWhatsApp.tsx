@@ -8,10 +8,10 @@ import { buildWhatsAppLink } from '@/lib/format';
 export const FloatingWhatsApp: React.FC = () => {
   const location = useLocation();
   const { settings } = useSettings();
-  const [showTooltip, setShowTooltip] = useState(true);
+  const [showTooltip, setShowTooltip] = useState(false);
 
-  // Do not render on admin pages
-  if (location.pathname.startsWith('/admin')) {
+  // Do not render on admin pages or checkout
+  if (location.pathname.startsWith('/admin') || location.pathname === '/checkout') {
     return null;
   }
 
@@ -24,13 +24,15 @@ export const FloatingWhatsApp: React.FC = () => {
   return (
     <aside
       aria-label="WhatsApp live customer support"
-      className="fixed bottom-20 right-4 z-40 flex items-end gap-2 md:bottom-8 md:right-8"
+      onMouseEnter={() => setShowTooltip(true)}
+      onMouseLeave={() => setShowTooltip(false)}
+      className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] right-[calc(1rem+env(safe-area-inset-right,0px))] z-40 flex items-center gap-2 md:bottom-[calc(1.75rem+env(safe-area-inset-bottom,0px))] md:right-[calc(1.75rem+env(safe-area-inset-right,0px))]"
     >
-      {/* Friendly Tooltip Pill */}
+      {/* Friendly Tooltip Pill (shows on hover so it never obstructs page content) */}
       {showTooltip && (
         <div
           role="status"
-          className="relative hidden items-center gap-2 rounded-pill bg-sand px-3.5 py-2 text-xs font-semibold text-cocoa shadow-floating sm:flex"
+          className="relative hidden items-center gap-2 rounded-pill bg-cream px-3.5 py-2 text-xs font-bold text-cocoa shadow-floating lg:flex"
         >
           <span>Need help? Chat with us</span>
           <button

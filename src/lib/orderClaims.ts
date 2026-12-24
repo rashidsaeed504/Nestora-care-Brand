@@ -78,13 +78,7 @@ export async function processPendingOrderClaims(): Promise<number[]> {
 
   for (const item of pending) {
     try {
-      type ClaimOrderResult = boolean;
-      const { data, error } = await (
-        supabase.rpc as unknown as (
-          name: string,
-          params: Record<string, unknown>
-        ) => Promise<{ data: ClaimOrderResult | null; error: { message: string } | null }>
-      )('claim_order', {
+      const { data, error } = await supabase.rpc('claim_order', {
         p_order_number: item.order_number,
         p_claim_token: item.claim_token,
       });

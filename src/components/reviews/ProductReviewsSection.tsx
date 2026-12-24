@@ -53,16 +53,18 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
             </h2>
           </div>
 
-          {/* Rating Summary Card */}
+          {/* Rating Summary Card (honest: never show fake 5.0 when there are 0 reviews) */}
           <div className="flex items-center gap-4 rounded-3xl bg-sand p-4 px-6 text-cocoa">
             <div className="text-center">
               <span className="font-heading text-3xl font-extrabold text-forest">
-                {avgRating > 0 ? avgRating.toFixed(1) : '5.0'}
+                {reviewCount > 0 && avgRating > 0 ? avgRating.toFixed(1) : '—'}
               </span>
-              <span className="text-xs font-semibold text-cocoa/60"> / 5</span>
+              {reviewCount > 0 && (
+                <span className="text-xs font-semibold text-cocoa/60"> / 5</span>
+              )}
             </div>
             <div className="flex flex-col">
-              <StarRating rating={avgRating > 0 ? avgRating : 5} size="md" />
+              <StarRating rating={reviewCount > 0 ? avgRating : 0} size="md" />
               <span className="mt-0.5 text-xs font-semibold text-cocoa/75">
                 {reviewCount > 0
                   ? `${reviewCount} verified review${reviewCount > 1 ? 's' : ''}`

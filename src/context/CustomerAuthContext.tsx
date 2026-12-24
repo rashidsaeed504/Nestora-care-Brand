@@ -168,25 +168,41 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
     initAuth();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, newSession) => {
       if (!mounted) return;
       setSession(newSession);
       setUser(newSession?.user || null);
 
       if (newSession?.user) {
-        await Promise.all([
-          fetchProfile(newSession.user.id),
-          fetchActiveOrdersCount(newSession.user.id),
-          fetchPendingReviewsCount(),
-        ]);
-        // Process any pending guest claims after auth change
-        await handleProcessClaims(newSession.user.id);
+        const userId = newSession.user.id;
+        // Defer Supabase queries outside onAuthStateChange to avoid Supabase v2
+        // Web Lock deadlocks during signInWithPassword / token refresh.
+        setTimeout(() => {
+          if (!mounted) return;
+          void (async () => {
+            try {
+              await Promise.all([
+                fetchProfile(userId),
+                fetchActiveOrdersCount(userId),
+                fetchPendingReviewsCount(),
+              ]);
+              // Process any pending guest claims after auth change
+              await handleProcessClaims(userId);
+            } catch (err) {
+              console.warn('[CustomerAuth] Post-auth sync error:', err);
+            } finally {
+              if (mounted) {
+                setIsLoading(false);
+              }
+            }
+          })();
+        }, 0);
       } else {
         setProfile(null);
         setActiveOrdersCount(0);
         setPendingReviewsCount(0);
+        setIsLoading(false);
       }
-      setIsLoading(false);
     });
 
     return () => {

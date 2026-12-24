@@ -53,39 +53,41 @@ export const CustomerOrders: React.FC = () => {
 
           {/* Account Shared Navigation Tabs */}
           <div className="mb-8 flex flex-wrap gap-2">
-            <Link
+            <Button
               to="/account"
-              className="flex items-center gap-2 rounded-pill bg-sand px-5 py-2.5 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+              variant="soft"
+              size="sm"
+              leadingIcon={<User className="h-4 w-4" />}
             >
-              <User className="h-4 w-4" />
-              <span>Profile</span>
-            </Link>
+              Profile
+            </Button>
 
-            <button
-              type="button"
-              className="flex items-center gap-2 rounded-pill bg-forest px-5 py-2.5 text-xs font-bold text-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+            <Button
+              variant="primary"
+              size="sm"
+              leadingIcon={<Package className="h-4 w-4" />}
             >
-              <Package className="h-4 w-4" />
               <span>Orders</span>
               {activeOrdersCount > 0 && (
-                <span className="flex h-5 w-5 items-center justify-center rounded-pill bg-peach-dark text-[11px] font-bold text-cream">
+                <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-pill bg-peach-dark px-1.5 text-[11px] font-bold text-cream">
                   {activeOrdersCount}
                 </span>
               )}
-            </button>
+            </Button>
 
-            <Link
+            <Button
               to="/account/reviews"
-              className="flex items-center gap-2 rounded-pill bg-sand px-5 py-2.5 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+              variant="soft"
+              size="sm"
+              leadingIcon={<Star className="h-4 w-4" />}
             >
-              <Star className="h-4 w-4" />
               <span>Reviews</span>
               {pendingReviewsCount > 0 && (
-                <span className="flex h-5 w-5 items-center justify-center rounded-pill bg-peach-dark text-[11px] font-bold text-cream">
+                <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-pill bg-peach-dark px-1.5 text-[11px] font-bold text-cream">
                   {pendingReviewsCount}
                 </span>
               )}
-            </Link>
+            </Button>
           </div>
 
           {isLoading ? (
@@ -180,29 +182,31 @@ export const CustomerOrders: React.FC = () => {
               {/* Pagination controls */}
               {totalPages > 1 && (
                 <div className="mt-8 flex items-center justify-center gap-2 pt-4">
-                  <button
+                  <Button
                     type="button"
+                    variant="soft"
+                    size="sm"
                     onClick={() => goToPage(currentPage - 1)}
                     disabled={currentPage === 1}
                     aria-label="Previous page"
-                    className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sand text-cocoa transition-colors hover:bg-peach-light disabled:opacity-40 disabled:pointer-events-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
-                  >
-                    <ChevronLeft className="h-5 w-5" />
-                  </button>
+                    className="!px-3 min-w-11"
+                    leadingIcon={<ChevronLeft className="h-5 w-5" />}
+                  />
 
                   <span className="px-4 text-xs font-bold text-cocoa">
                     Page {currentPage} of {totalPages}
                   </span>
 
-                  <button
+                  <Button
                     type="button"
+                    variant="soft"
+                    size="sm"
                     onClick={() => goToPage(currentPage + 1)}
                     disabled={currentPage === totalPages}
                     aria-label="Next page"
-                    className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sand text-cocoa transition-colors hover:bg-peach-light disabled:opacity-40 disabled:pointer-events-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
-                  >
-                    <ChevronRight className="h-5 w-5" />
-                  </button>
+                    className="!px-3 min-w-11"
+                    leadingIcon={<ChevronRight className="h-5 w-5" />}
+                  />
                 </div>
               )}
             </div>

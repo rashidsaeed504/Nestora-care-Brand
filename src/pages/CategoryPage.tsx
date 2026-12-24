@@ -1,24 +1,15 @@
 import React, { useMemo } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
-import { useCategories, useProducts } from '@/hooks/useData';
+import { Link, useParams } from 'react-router-dom';
+import { useCategories, useProducts, useCategoryTileImages } from '@/hooks/useData';
 import { useReviewStats } from '@/hooks/useReviewStats';
 import { ProductCard } from '@/components/ui/ProductCard';
 import { Button } from '@/components/ui/Button';
-import { ArchTile } from '@/components/ui/ArchTile';
-import { copy } from '@/config/copy';
+import { CategoryTile, CategoryTileSkeleton } from '@/components/ui/CategoryTile';
 import { SEOHead } from '@/components/seo/SEOHead';
-
-const tileColors: Array<'peach-light' | 'sage-light' | 'sand' | 'peach'> = [
-  'peach-light',
-  'sage-light',
-  'sand',
-  'peach',
-];
 
 export const CategoryPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { categories } = useCategories();
+  const { categories, loading: categoriesLoading } = useCategories();
   const { products, loading: productsLoading } = useProducts({
     categorySlug: slug,
   });
@@ -34,14 +25,21 @@ export const CategoryPage: React.FC = () => {
 
   const siblingSubcategories = useMemo(() => {
     if (!category || isParent) return [];
-    return categories.filter((c) => c.parent_id === category.parent_id);
+    return categories
+      .filter((c) => c.parent_id === category.parent_id && c.is_active)
+      .sort((a, b) => a.sort_order - b.sort_order);
   }, [category, isParent, categories]);
 
-  // If this is a parent category, find its child subcategories
+  // Subcategories under this category (if parent)
   const childSubcategories = useMemo(() => {
     if (!category || !isParent) return [];
-    return categories.filter((c) => c.parent_id === category.id);
+    return categories
+      .filter((c) => c.parent_id === category.id && c.is_active)
+      .sort((a, b) => a.sort_order - b.sort_order);
   }, [category, isParent, categories]);
+
+  // ONE extra query for all subcategory tile fallback images
+  const { resolveImage } = useCategoryTileImages(childSubcategories, categories);
 
   const categoryTitle = category ? category.name : 'Care Essentials';
 
@@ -62,8 +60,10 @@ export const CategoryPage: React.FC = () => {
     return list;
   }, [parentCategory, category]);
 
+  const hasSubcategories = isParent && childSubcategories.length > 0;
+
   return (
-    <div className="bg-cream py-10 md:py-16">
+    <div className="bg-cream py-4 md:py-10">
       <SEOHead
         title={`${categoryTitle} | Lahore Same-Day Delivery`}
         description={
@@ -72,55 +72,70 @@ export const CategoryPage: React.FC = () => {
         }
         breadcrumbs={breadcrumbs}
       />
-      <div className="mx-auto max-w-7xl px-4 md:px-8">
-        {/* Back and Breadcrumb Row: Solid blocks, no borders */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <Button to="/shop" variant="ghost" size="sm" icon={<ArrowLeft className="h-4 w-4" />}>
-            <span>{copy.common.backToHome}</span>
-          </Button>
 
-          {/* Visible Breadcrumb Bar: Shop › Parent › Child */}
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs font-semibold text-cocoa/70">
-            <Link to="/shop" className="hover:text-forest transition-colors">
-              Shop
-            </Link>
-            {parentCategory && (
-              <>
-                <ChevronRight className="h-3 w-3 text-cocoa/40" />
-                <Link
-                  to={`/category/${parentCategory.slug}`}
-                  className="hover:text-forest transition-colors"
-                >
-                  {parentCategory.name}
-                </Link>
-              </>
-            )}
-            <ChevronRight className="h-3 w-3 text-cocoa/40" />
-            <span className="font-bold text-forest">{categoryTitle}</span>
-          </nav>
-        </div>
-
-        {/* Category Header */}
-        <div className="mb-8 text-center sm:text-left">
-          <span className="text-xs font-bold uppercase tracking-wider text-forest">
-            {isParent ? 'Category' : `Subcategory · ${parentCategory?.name || 'Department'}`}
+      <div className="mx-auto w-full max-w-[75rem] px-4 sm:px-6 lg:px-8">
+        {/* Single-line Breadcrumb: Home / Shop / <current> with 44px tap targets and truncation */}
+        <nav
+          aria-label="Breadcrumb"
+          className="flex min-w-0 items-center gap-1.5 py-1 text-sm text-cocoa"
+        >
+          <Link
+            to="/"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg font-semibold text-forest transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+          >
+            Home
+          </Link>
+          <span className="shrink-0 opacity-50" aria-hidden="true">
+            /
           </span>
-          <h1 className="mt-1 font-heading text-3xl font-bold text-cocoa sm:text-4xl md:text-5xl">
+          <Link
+            to="/shop"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg font-semibold text-forest transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+          >
+            Shop
+          </Link>
+          {parentCategory && (
+            <>
+              <span className="shrink-0 opacity-50" aria-hidden="true">
+                /
+              </span>
+              <Link
+                to={`/category/${parentCategory.slug}`}
+                className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-1 font-semibold text-forest transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+              >
+                {parentCategory.name}
+              </Link>
+            </>
+          )}
+          <span className="shrink-0 opacity-50" aria-hidden="true">
+            /
+          </span>
+          <strong className="min-w-0 truncate font-bold text-cocoa">{categoryTitle}</strong>
+        </nav>
+
+        {/* Page Heading */}
+        <header className="pb-5 pt-2">
+          <h1 className="break-words font-heading text-[clamp(1.75rem,6.5vw,2.5rem)] font-semibold leading-[1.15] text-cocoa">
             {categoryTitle}
           </h1>
-          {category?.description && (
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-cocoa/80">
+          {hasSubcategories && (
+            <p className="mt-1.5 text-sm text-cocoa/85 sm:text-base">
+              Shop {categoryTitle} by need
+            </p>
+          )}
+          {!hasSubcategories && category?.description && (
+            <p className="mt-1.5 max-w-2xl text-sm text-cocoa/80 sm:text-base">
               {category.description}
             </p>
           )}
-        </div>
+        </header>
 
-        {/* SUBCATEGORY VIEW: Sibling Soft Pills (Shop › Parent › Child) */}
-        {!isParent && parentCategory && (
-          <div className="mb-10 flex flex-wrap items-center gap-2">
+        {/* SUBCATEGORY VIEW: Sibling Soft Pills in a single horizontal scroll row (no 3-line wrap on phones) */}
+        {!isParent && parentCategory && siblingSubcategories.length > 0 && (
+          <div className="mb-6 flex gap-2 overflow-x-auto pb-2 scrollbar-none">
             <Link
               to={`/category/${parentCategory.slug}`}
-              className="rounded-pill bg-sand px-3.5 py-1.5 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-pill bg-sand px-4 py-2 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
             >
               All {parentCategory.name}
             </Link>
@@ -130,7 +145,7 @@ export const CategoryPage: React.FC = () => {
                 <Link
                   key={sibling.id}
                   to={`/category/${sibling.slug}`}
-                  className={`rounded-pill px-3.5 py-1.5 text-xs font-bold transition-all ${
+                  className={`inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-pill px-4 py-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest ${
                     isCurrent
                       ? 'bg-forest text-cream'
                       : 'bg-sand text-cocoa hover:bg-peach-light'
@@ -143,61 +158,53 @@ export const CategoryPage: React.FC = () => {
           </div>
         )}
 
-        {/* PARENT VIEW: Subcategory Tiles (Alternate Arch Shapes) */}
-        {isParent && childSubcategories.length > 0 && (
-          <div className="mb-14 space-y-4">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-forest">
-                Explore Subcategories
-              </span>
-              <h2 className="font-heading text-xl font-bold text-cocoa sm:text-2xl">
-                Specialized in {categoryTitle}
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {childSubcategories.map((child, index) => (
-                <ArchTile
-                  key={child.id}
-                  title={child.name}
-                  description={child.description || undefined}
-                  shapeVariant={index % 2 === 0 ? 'arch-top' : 'arch-bottom'}
-                  bgColor={tileColors[index % tileColors.length]}
+        {/* PARENT VIEW: Shared CategoryTile List directly under heading (no wrapper card) */}
+        {categoriesLoading ? (
+          <ul className="category-tile-grid mb-8" aria-label="Loading subcategories">
+            {[0, 1, 2, 3].map((i) => (
+              <li key={i}>
+                <CategoryTileSkeleton />
+              </li>
+            ))}
+          </ul>
+        ) : hasSubcategories ? (
+          <ul className="category-tile-grid mb-8" aria-label="Subcategories">
+            {childSubcategories.map((child) => (
+              <li key={child.id}>
+                <CategoryTile
+                  name={child.name}
                   to={`/category/${child.slug}`}
+                  imageUrl={resolveImage(child)}
                 />
-              ))}
-            </div>
-          </div>
-        )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
         {/* Products Section Header */}
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h2 className="font-heading text-xl font-bold text-cocoa sm:text-2xl">
-              {isParent ? `All ${categoryTitle} Essentials` : `${categoryTitle} Products`}
-            </h2>
-            <p className="text-xs text-cocoa/60">
-              {isParent
-                ? 'Showing essentials from this department and its subcategories'
-                : `Verified genuine products in ${categoryTitle}`}
-            </p>
-          </div>
-          <span className="rounded-pill bg-sand px-3 py-1 text-xs font-bold text-cocoa/80">
-            {products.length} {products.length === 1 ? 'item' : 'items'}
-          </span>
+        <div className="mb-4 mt-8 flex items-baseline justify-between gap-3">
+          <h2 className="break-words font-heading text-[clamp(1.25rem,4.8vw,1.6rem)] font-semibold leading-[1.2] text-cocoa">
+            {isParent ? `All ${categoryTitle} products` : `${categoryTitle} products`}
+          </h2>
+          {!productsLoading && (
+            <span className="shrink-0 rounded-pill bg-sand px-3 py-1 text-xs font-bold text-cocoa/80">
+              {products.length} {products.length === 1 ? 'item' : 'items'}
+            </span>
+          )}
         </div>
 
-        {/* Product Grid */}
+        {/* Product Grid: 2 columns on phones, 3 at 768px, 4 at 1024px+ */}
         {productsLoading ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {[0, 1, 2].map((i) => (
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-96 animate-pulse rounded-4xl bg-peach-light/60 p-4 opacity-70"
+                className="aspect-[3/4] animate-pulse rounded-4xl bg-sand/70"
               />
             ))}
           </div>
         ) : products.length > 0 ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             {products.map((product) => (
               <ProductCard
                 key={product.id}
@@ -212,17 +219,21 @@ export const CategoryPage: React.FC = () => {
                 stock={product.stock}
                 ratingAvg={statsMap[product.id]?.rating_avg}
                 ratingCount={statsMap[product.id]?.rating_count}
+                compactOnMobile
               />
             ))}
           </div>
         ) : (
-          <div className="rounded-4xl bg-sand p-10 text-center">
-            <p className="text-base font-semibold text-cocoa">
-              No products available in this category yet.
+          <div className="rounded-4xl bg-sand p-8 text-center sm:p-10">
+            <p className="font-heading text-base font-bold text-cocoa sm:text-lg">
+              No products in this category yet
             </p>
-            <div className="mt-4">
+            <p className="mt-1.5 text-xs text-cocoa/75 sm:text-sm">
+              Explore all our mother and baby care essentials in the shop.
+            </p>
+            <div className="mt-5">
               <Button to="/shop" variant="primary" size="md">
-                Browse All Products
+                Browse Shop
               </Button>
             </div>
           </div>

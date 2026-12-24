@@ -5,6 +5,7 @@ import { formatPKR } from '@/lib/format';
 import { useCartStore } from '@/store/cart';
 import { copy } from '@/config/copy';
 import { Pill } from '@/components/ui/Pill';
+import { Button } from '@/components/ui/Button';
 
 export interface ProductCardProps {
   id: string;
@@ -18,6 +19,7 @@ export interface ProductCardProps {
   stock?: number;
   ratingAvg?: number | null;
   ratingCount?: number;
+  compactOnMobile?: boolean;
   className?: string;
 }
 
@@ -33,6 +35,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   stock = 10,
   ratingAvg,
   ratingCount = 0,
+  compactOnMobile = false,
   className = '',
 }) => {
   const [justAdded, setJustAdded] = useState(false);
@@ -60,7 +63,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <article
-      className={`group relative flex flex-col justify-between rounded-4xl bg-peach-light p-4 transition-transform duration-200 hover:-translate-y-1 ${className}`}
+      className={`group relative flex min-w-0 flex-col justify-between rounded-4xl bg-peach-light ${
+        compactOnMobile ? 'p-3 sm:p-4' : 'p-4'
+      } transition-transform duration-200 hover:-translate-y-1 ${className}`}
     >
       {/* Product Image inside Arch Mask in sage-light */}
       <Link
@@ -97,7 +102,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </span>
           )}
 
-          <h3 className="mt-1 line-clamp-2 font-heading text-base font-bold leading-snug text-cocoa">
+          <h3
+            className={`mt-1 line-clamp-2 break-words font-heading font-bold leading-snug text-cocoa ${
+              compactOnMobile ? 'text-sm sm:text-base' : 'text-base'
+            }`}
+          >
             <Link
               to={`/product/${slug}`}
               className="rounded hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
@@ -118,9 +127,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
 
         {/* Price & Add to Cart Pill Button */}
-        <div className="mt-4 flex items-center justify-between gap-2 pt-1">
+        <div
+          className={`mt-3 pt-1 ${
+            compactOnMobile
+              ? 'flex flex-col items-stretch gap-2.5 sm:mt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-2'
+              : 'mt-4 flex items-center justify-between gap-2'
+          }`}
+        >
           <div className="flex flex-col">
-            <span className="font-heading text-lg font-bold text-forest">{formatPKR(price)}</span>
+            <span
+              className={`font-heading font-bold text-forest ${
+                compactOnMobile ? 'text-base sm:text-lg' : 'text-lg'
+              }`}
+            >
+              {formatPKR(price)}
+            </span>
             {compareAtPrice && compareAtPrice > price && (
               <span className="text-xs font-semibold text-cocoa/75 line-through">
                 {formatPKR(compareAtPrice)}
@@ -128,29 +149,33 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             )}
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
             onClick={handleAddToCart}
             disabled={stock <= 0}
-            aria-label={justAdded ? copy.common.addedToCart : `Add to Cart: ${name}`}
-            className={`inline-flex select-none items-center gap-1.5 rounded-pill px-4 py-2 text-xs font-bold transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${
-              justAdded
-                ? 'scale-95 bg-forest text-cream'
-                : 'bg-forest text-cream hover:bg-forest/90 active:scale-95'
-            } disabled:cursor-not-allowed disabled:opacity-40`}
-          >
-            {justAdded ? (
-              <>
+            className={compactOnMobile ? 'w-full !px-3 sm:w-auto sm:!px-4' : ''}
+            aria-label={
+              stock <= 0
+                ? `${name} is out of stock`
+                : justAdded
+                  ? copy.common.addedToCart
+                  : `Add to Cart: ${name}`
+            }
+            leadingIcon={
+              stock <= 0 ? undefined : justAdded ? (
                 <Check className="h-3.5 w-3.5 shrink-0" />
-                <span>{copy.common.addedToCart}</span>
-              </>
-            ) : (
-              <>
+              ) : (
                 <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
-                <span>{copy.common.addToCart}</span>
-              </>
-            )}
-          </button>
+              )
+            }
+          >
+            {stock <= 0
+              ? copy.common.outOfStock
+              : justAdded
+                ? copy.common.addedToCart
+                : copy.common.addToCart}
+          </Button>
         </div>
       </div>
     </article>

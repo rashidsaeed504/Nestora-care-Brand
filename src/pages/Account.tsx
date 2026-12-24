@@ -123,50 +123,45 @@ export const Account: React.FC = () => {
           {activeOrder && <CurrentOrderCard order={activeOrder} />}
 
           {/* Navigation Tabs (Soft Cloud solid pill styling) */}
-          <div className="mb-6 flex gap-2">
-            <button
+          <div className="mb-6 flex flex-wrap gap-2">
+            <Button
               type="button"
+              variant={activeTab === 'profile' ? 'primary' : 'soft'}
+              size="sm"
               onClick={() => setActiveTab('profile')}
-              className={`flex items-center gap-2 rounded-pill px-5 py-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest ${
-                activeTab === 'profile'
-                  ? 'bg-forest text-cream'
-                  : 'bg-sand text-cocoa hover:bg-peach-light'
-              }`}
+              leadingIcon={<User className="h-4 w-4" />}
             >
-              <User className="h-4 w-4" />
-              <span>Profile &amp; Delivery Address</span>
-            </button>
+              Profile &amp; Delivery Address
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant={activeTab === 'orders' ? 'primary' : 'soft'}
+              size="sm"
               onClick={() => setActiveTab('orders')}
-              className={`flex items-center gap-2 rounded-pill px-5 py-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest ${
-                activeTab === 'orders'
-                  ? 'bg-forest text-cream'
-                  : 'bg-sand text-cocoa hover:bg-peach-light'
-              }`}
+              leadingIcon={<Package className="h-4 w-4" />}
             >
-              <Package className="h-4 w-4" />
               <span>Orders</span>
               {activeOrdersCount > 0 && (
-                <span className="flex h-5 w-5 items-center justify-center rounded-pill bg-peach-dark text-[11px] font-bold text-cream">
+                <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-pill bg-peach-dark px-1.5 text-[11px] font-bold text-cream">
                   {activeOrdersCount}
                 </span>
               )}
-            </button>
+            </Button>
 
-            <Link
+            <Button
               to="/account/reviews"
-              className="flex items-center gap-2 rounded-pill bg-sand px-5 py-2.5 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+              variant="soft"
+              size="sm"
+              leadingIcon={<Star className="h-4 w-4" />}
             >
-              <Star className="h-4 w-4" />
               <span>Reviews</span>
               {pendingReviewsCount > 0 && (
-                <span className="flex h-5 w-5 items-center justify-center rounded-pill bg-peach-dark text-[11px] font-bold text-cream">
+                <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-pill bg-peach-dark px-1.5 text-[11px] font-bold text-cream">
                   {pendingReviewsCount}
                 </span>
               )}
-            </Link>
+            </Button>
           </div>
 
           {/* Tab Content */}

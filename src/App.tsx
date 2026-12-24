@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { MobileNav } from '@/components/layout/MobileNav';
+import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { CartDrawer } from '@/components/cart/CartDrawer';
 import { Home } from '@/pages/Home';
 import { Shop } from '@/pages/Shop';
@@ -31,6 +32,7 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { OfflineBanner } from '@/components/common/OfflineBanner';
 import { FloatingWhatsApp } from '@/components/ui/FloatingWhatsApp';
 import { DeliveryReviewPromptModal } from '@/components/reviews/DeliveryReviewPromptModal';
+import { useCartStore } from '@/store/cart';
 
 // Code-split admin bundle so it does not weigh down storefront mobile 4G users
 const AdminGuard = React.lazy(() =>
@@ -53,6 +55,9 @@ const AdminProductForm = React.lazy(() =>
 );
 const AdminCategories = React.lazy(() =>
   import('@/admin/pages/AdminCategories').then((m) => ({ default: m.AdminCategories }))
+);
+const AdminEverydayNeeds = React.lazy(() =>
+  import('@/admin/pages/AdminEverydayNeeds').then((m) => ({ default: m.AdminEverydayNeeds }))
 );
 const AdminReviews = React.lazy(() =>
   import('@/admin/pages/AdminReviews').then((m) => ({ default: m.AdminReviews }))
@@ -93,7 +98,9 @@ const AppContent: React.FC = () => {
   const isCheckoutRoute = location.pathname.startsWith('/checkout');
 
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const [isCartOpen, setIsCartOpen] = useState(false);
+  const isCartOpen = useCartStore((state) => state.isDrawerOpen);
+  const openCart = useCartStore((state) => state.openDrawer);
+  const closeCart = useCartStore((state) => state.closeDrawer);
 
   return (
     <div className="flex min-h-screen flex-col bg-cream font-body text-cocoa antialiased selection:bg-peach selection:text-cocoa">
@@ -101,12 +108,12 @@ const AppContent: React.FC = () => {
       {!isAdminRoute && (
         <Header
           onOpenMobileNav={() => setIsMobileNavOpen(true)}
-          onOpenCart={() => setIsCartOpen(true)}
+          onOpenCart={openCart}
         />
       )}
 
       {/* Main Content Area */}
-      <main className="flex-1">
+      <main className={`flex-1 ${!isAdminRoute && location.pathname !== '/' ? 'pb-14 md:pb-20' : ''}`}>
         <Routes>
           {/* Storefront Routes */}
           <Route path="/" element={<Home />} />
@@ -160,6 +167,7 @@ const AppContent: React.FC = () => {
               <Route path="products/new" element={<AdminProductForm />} />
               <Route path="products/:id/edit" element={<AdminProductForm />} />
               <Route path="categories" element={<AdminCategories />} />
+              <Route path="everyday-needs" element={<AdminEverydayNeeds />} />
               <Route path="reviews" element={<AdminReviews />} />
               <Route path="settings" element={<AdminSettings />} />
             </Route>
@@ -173,13 +181,16 @@ const AppContent: React.FC = () => {
       {/* Storefront Footer Shell (hidden on admin routes) */}
       {!isAdminRoute && <Footer />}
 
+      {/* Mobile Sticky Bottom Tab Bar (hidden on md+ and admin/checkout) */}
+      {!isAdminRoute && !isCheckoutRoute && <MobileBottomNav onOpenCart={openCart} />}
+
       {/* Mobile Navigation Drawer */}
       {!isAdminRoute && (
         <MobileNav isOpen={isMobileNavOpen} onClose={() => setIsMobileNavOpen(false)} />
       )}
 
       {/* Slide-over Cart Drawer */}
-      {!isAdminRoute && <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />}
+      {!isAdminRoute && <CartDrawer isOpen={isCartOpen} onClose={closeCart} />}
 
       {/* Floating WhatsApp Quick Action Button */}
       {!isAdminRoute && <FloatingWhatsApp />}

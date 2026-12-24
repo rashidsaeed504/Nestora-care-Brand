@@ -141,15 +141,16 @@ export const CustomerOrderDetail: React.FC = () => {
               </div>
 
               {/* Direct WhatsApp Support Link */}
-              <a
+              <Button
                 href={whatsAppHelpLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-pill bg-sage-light px-5 py-2.5 text-xs font-bold text-cocoa transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                variant="sage"
+                size="sm"
+                leadingIcon={<MessageCircle className="h-4 w-4 text-forest" />}
               >
-                <MessageCircle className="h-4 w-4 text-forest" />
-                <span>WhatsApp Care Team</span>
-              </a>
+                WhatsApp Care Team
+              </Button>
             </div>
           </div>
 
@@ -189,8 +190,11 @@ export const CustomerOrderDetail: React.FC = () => {
                       {/* Review Action for delivered items: shows "Reviewed · Edit" or "Write review" */}
                       {isDelivered && item.product_id && (
                         reviewsMap[item.product_id] ? (
-                          <button
+                          <Button
                             type="button"
+                            variant="sage"
+                            size="sm"
+                            leadingIcon={<Check className="h-3.5 w-3.5 text-forest" />}
                             onClick={() => {
                               setSelectedProduct({
                                 id: item.product_id!,
@@ -199,14 +203,15 @@ export const CustomerOrderDetail: React.FC = () => {
                               });
                               setModalOpen(true);
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-pill bg-sage-light px-3 py-1.5 text-[11px] font-bold text-forest transition-colors hover:bg-peach-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
                           >
-                            <Check className="h-3 w-3 text-forest" />
-                            <span>Reviewed · Edit</span>
-                          </button>
+                            Reviewed · Edit
+                          </Button>
                         ) : (
-                          <button
+                          <Button
                             type="button"
+                            variant="secondary"
+                            size="sm"
+                            leadingIcon={<Star className="h-3.5 w-3.5 text-forest" />}
                             onClick={() => {
                               setSelectedProduct({
                                 id: item.product_id!,
@@ -215,11 +220,9 @@ export const CustomerOrderDetail: React.FC = () => {
                               });
                               setModalOpen(true);
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-pill bg-peach-light px-3 py-1.5 text-[11px] font-bold text-cocoa transition-colors hover:bg-peach focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
                           >
-                            <Star className="h-3 w-3 text-forest" />
-                            <span>Write review</span>
-                          </button>
+                            Write review
+                          </Button>
                         )
                       )}
                     </div>

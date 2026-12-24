@@ -162,7 +162,7 @@ export const AdminProducts: React.FC = () => {
                     type="button"
                     onClick={() => handleToggleActive(product.id, product.is_active)}
                     title={product.is_active ? 'Hide from store' : 'Show in store'}
-                    className="flex h-9 w-9 items-center justify-center rounded-2xl bg-cream text-cocoa transition-colors hover:bg-peach-light"
+                    className="flex h-10 w-10 min-h-10 min-w-10 items-center justify-center rounded-2xl bg-cream text-cocoa transition-colors hover:bg-peach-light"
                   >
                     {product.is_active ? (
                       <Eye className="h-4 w-4 text-forest" />
@@ -173,7 +173,7 @@ export const AdminProducts: React.FC = () => {
 
                   <Link
                     to={`/admin/products/${product.id}/edit`}
-                    className="flex h-9 w-9 items-center justify-center rounded-2xl bg-cream text-cocoa transition-colors hover:bg-peach-light"
+                    className="flex h-10 w-10 min-h-10 min-w-10 items-center justify-center rounded-2xl bg-cream text-cocoa transition-colors hover:bg-peach-light"
                     title="Edit product"
                   >
                     <Edit2 className="h-4 w-4" />
@@ -183,7 +183,7 @@ export const AdminProducts: React.FC = () => {
                     type="button"
                     onClick={() => handleDelete(product.id, product.name)}
                     title="Delete product"
-                    className="flex h-9 w-9 items-center justify-center rounded-2xl bg-cream text-cocoa/50 transition-colors hover:bg-[#F8D7DA] hover:text-[#B33A3A]"
+                    className="flex h-10 w-10 min-h-10 min-w-10 items-center justify-center rounded-2xl bg-cream text-cocoa/50 transition-colors hover:bg-[#F8D7DA] hover:text-[#B33A3A]"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
